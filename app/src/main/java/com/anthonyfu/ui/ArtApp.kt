@@ -1,0 +1,197 @@
+package com.anthonyfu.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.anthonyfu.R
+import com.anthonyfu.data.AppTab
+import com.anthonyfu.model.Article
+import com.anthonyfu.ui.components.Avatar
+import com.anthonyfu.ui.components.IconAction
+import com.anthonyfu.ui.components.SealMark
+import com.anthonyfu.ui.dictionary.DictionaryScreen
+import com.anthonyfu.ui.theme.ArtText
+import com.anthonyfu.ui.theme.LocalApp
+import com.anthonyfu.ui.theme.LocalPalette
+import com.anthonyfu.ui.theme.paperBackground
+import kotlinx.serialization.Serializable
+
+@Serializable
+private object MainRoute
+
+@Serializable
+private data class ArticleRoute(val id: Int, val collection: ArticleCollection)
+
+@Serializable
+private object SettingsRoute
+
+@Serializable
+private object ProfileRoute
+
+/** 整個 App：分頁主畫面，以及文章、帳號設定、個人資料三個可推入的頁面。 */
+@Composable
+fun ArtApp() {
+    val navigation = rememberNavController()
+    val back: () -> Unit = { navigation.popBackStack() }
+    val openArticle = { article: Article, collection: ArticleCollection -> navigation.navigate(ArticleRoute(article.id, collection)) }
+    NavHost(navigation, MainRoute) {
+        composable<MainRoute> {
+            MainScreen(openArticle, { navigation.navigate(ProfileRoute) }, { navigation.navigate(SettingsRoute) })
+        }
+        composable<ArticleRoute> { entry ->
+            val route = entry.toRoute<ArticleRoute>()
+            Page(route.collection.label, back) {
+                ArticleScreen(route.id, route.collection) { openArticle(it, route.collection) }
+            }
+        }
+        composable<SettingsRoute> {
+            Page(R.string.account_settings, back) { SettingsScreen { navigation.navigate(ProfileRoute) } }
+        }
+        composable<ProfileRoute> { Page(R.string.edit_profile, back) { ProfileScreen() } }
+    }
+}
+
+/** 帶返回鍵與標題的頁面。 */
+@Composable
+private fun Page(title: Int, onBack: () -> Unit, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxSize().paperBackground(LocalPalette.current).windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Row(Modifier.height(56.dp).padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconAction(R.drawable.ic_back, stringResource(R.string.back), onClick = onBack)
+            Text(stringResource(title), Modifier.padding(start = 4.dp), style = ArtText.brush)
+        }
+        content()
+    }
+}
+
+/** 主畫面：上方品牌與帳號選單、五個分頁、客服按鈕。 */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MainScreen(onOpenArticle: (Article, ArticleCollection) -> Unit, onProfile: () -> Unit, onSettings: () -> Unit) {
+    val palette = LocalPalette.current
+    val router = LocalApp.current.router
+    val focus = LocalFocusManager.current
+    val screens = rememberSaveableStateHolder()
+    var showsChat by rememberSaveable { mutableStateOf(false) }
+    BackHandler(router.tab != AppTab.HOME) { router.tab = AppTab.HOME }
+    LaunchedEffect(router.tab, router.section) { focus.clearFocus() }
+
+    Column(
+        Modifier.fillMaxSize().paperBackground(palette)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding(),
+    ) {
+        Row(
+            Modifier.height(56.dp).padding(start = 20.dp, end = 12.dp),
+            Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
+        ) {
+            SealMark(30.dp)
+            Text(stringResource(R.string.app_name), Modifier.weight(1f), style = ArtText.brush)
+            AccountMenu(onProfile, onSettings)
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            // 切換回來時保留捲動位置與輸入的文字
+            screens.SaveableStateProvider(router.tab) {
+                when (router.tab) {
+                    AppTab.HOME -> HomeScreen(onOpenArticle)
+                    AppTab.ARTISTS -> ArtistsScreen()
+                    AppTab.ARTWORKS -> ArtworksScreen()
+                    AppTab.DICTIONARY -> DictionaryScreen()
+                    AppTab.SEARCH -> SearchScreen()
+                }
+            }
+            // 集字格面板展開時讓出位置
+            if (!router.isGridShowing) {
+                FloatingActionButton(
+                    { showsChat = true }, Modifier.align(Alignment.BottomEnd).padding(14.dp),
+                    CircleShape, palette.seal, palette.onSeal,
+                ) { Icon(painterResource(R.drawable.ic_chat), stringResource(R.string.open_chat)) }
+            }
+        }
+        // 打字時收起分頁列，讓出空間
+        if (!WindowInsets.isImeVisible) TabBar()
+    }
+    if (showsChat) ChatSheet { showsChat = false }
+}
+
+@Composable
+private fun TabBar() {
+    val palette = LocalPalette.current
+    val router = LocalApp.current.router
+    NavigationBar(containerColor = palette.surface) {
+        for (tab in AppTab.entries) {
+            NavigationBarItem(
+                router.tab == tab, { router.tab = tab },
+                { Icon(painterResource(tab.icon), null) },
+                label = { Text(stringResource(tab.label), fontSize = 12.sp) },
+                colors = NavigationBarItemDefaults.colors(
+                    palette.seal, palette.seal, palette.seal.copy(alpha = 0.14f), palette.ink3, palette.ink3,
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AccountMenu(onProfile: () -> Unit, onSettings: () -> Unit) {
+    val palette = LocalPalette.current
+    val member = LocalApp.current.preferences.member
+    val label = stringResource(R.string.account_menu, member.displayName)
+    var isOpen by remember { mutableStateOf(false) }
+    Box {
+        Box(
+            Modifier.size(48.dp).clip(CircleShape).clickable { isOpen = true }.semantics { contentDescription = label },
+            Alignment.Center,
+        ) { Avatar(member, 34.dp) }
+        DropdownMenu(isOpen, { isOpen = false }, containerColor = palette.surface) {
+            Text(member.email, Modifier.padding(12.dp, 8.dp), style = ArtText.caption, color = palette.ink3)
+            DropdownMenuItem({ Text(stringResource(R.string.edit_profile)) }, { isOpen = false; onProfile() })
+            DropdownMenuItem({ Text(stringResource(R.string.account_settings)) }, { isOpen = false; onSettings() })
+        }
+    }
+}

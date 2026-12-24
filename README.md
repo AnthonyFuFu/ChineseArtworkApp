@@ -1,6 +1,6 @@
 # 藝術殿堂 ChineseArtworkApp
 
-「藝術殿堂」的 Android App，以 Java 與 XML 版面開發。功能與設計對應
+「藝術殿堂」的 Android App，以 Kotlin 與 Jetpack Compose 開發。功能與設計對應
 [iOS App](https://github.com/AnthonyFuFu/chinese_artwork) 與網站前端
 [chinese-artwork](https://github.com/AnthonyFuFu/chinese-artwork)。
 
@@ -37,19 +37,21 @@
 
 ```
 app/src/main/java/com/anthonyfu/
-├── model/       # 資料模型、站內搜尋與集字格的規則
-├── data/        # 後端 API，以及各畫面共用的狀態
-├── ui/          # 各分頁與頁面；清單都由 Row 組成（Rows 是共用的項目）
-│   └── widget/  # 自訂元件：集字格、字樣、輪播、選項列…
-├── App          # 持有共用的狀態
-└── MainActivity # 五個分頁
+├── model/          # 資料模型、站內搜尋與集字格的規則
+├── data/           # 後端 API，以及各畫面共用的狀態
+├── ui/             # 各分頁與頁面；ArtApp 是導覽與主畫面
+│   ├── dictionary/ # 字典、部首、詩詞與集字格
+│   ├── components/ # 共用元件：卡片、選項列、橫幅…
+│   └── theme/      # 色調、字體與背景
+├── App             # 持有共用的狀態
+└── MainActivity    # 進入點
 ```
 
-色票在 `res/values/themes.xml`，每個色調一組；版面只使用 `?attr/art…`，不寫死顏色。
+色票在 `ui/theme/Palette.kt`，每個色調一組；畫面用 `LocalPalette.current` 取色，不寫死顏色。
 
 ## 資料來源
 
-- **文章、輪播、藝術家、藝術品、字形圖片、部首、詩詞**：來自後端 API，網址在 `data/ApiClient.java`。
+- **文章、輪播、藝術家、藝術品、字形圖片、部首、詩詞**：來自後端 API，網址在 `data/ApiClient.kt`。
 - **客服回覆**：與網站相同，為模擬回覆。
 - **個人資料、色調、集字格預設值**：存在這台裝置。
 
