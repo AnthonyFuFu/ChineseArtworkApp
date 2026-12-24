@@ -1,23 +1,226 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Theme.ChineseArtwork" parent="Theme.MaterialComponents.DayNight.DarkActionBar">
-        <!-- Primary brand color. -->
-        <item name="colorPrimary">@color/purple_500</item>
-        <item name="colorPrimaryVariant">@color/purple_700</item>
-        <item name="colorOnPrimary">@color/white</item>
-        <!-- Secondary brand color. -->
-        <item name="colorSecondary">@color/teal_200</item>
-        <item name="colorSecondaryVariant">@color/teal_700</item>
-        <item name="colorOnSecondary">@color/black</item>
-        <!-- Status bar color. -->
-        <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
-        <!-- Customize your theme here. -->
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 七種色調，數值與網站、iOS App 相同 -->
+<resources>
+    <!-- 橘：朱砂（預設） -->
+    <style name="Theme.ChineseArtwork" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">?attr/artSeal</item>
+        <item name="colorOnPrimary">?attr/artOnSeal</item>
+        <item name="colorSurface">?attr/artSurface</item>
+        <item name="colorOnSurface">?attr/artInk</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="colorSurfaceContainer">?attr/artSurface</item>
+        <item name="colorSurfaceContainerLow">?attr/artSurface</item>
+        <item name="android:colorBackground">?attr/artPaper</item>
+        <item name="android:windowBackground">?attr/artPaper</item>
+        <item name="android:textColorPrimary">?attr/artInk</item>
+        <item name="android:textColorHint">?attr/artInk3</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.ChineseArtwork.Sheet</item>
+        <item name="artPaper">#f4f1eb</item>
+        <item name="artInk">#1d1d1f</item>
+        <item name="artInk2">#4a4a4f</item>
+        <item name="artInk3">#86868b</item>
+        <item name="artSeal">#b4412e</item>
+        <item name="artSealStrong">#9a3424</item>
+        <item name="artOnSeal">#ffffff</item>
+        <item name="artDanger">#c0312b</item>
+        <item name="artGlow2">#b8893b</item>
+        <item name="artGlow3">#3f7f6e</item>
+        <item name="artHeroFrom">#2b2622</item>
+        <item name="artHeroTo">#14110f</item>
+        <item name="artHeroGlow1">#b8893b</item>
+        <item name="artHeroGlow2">#b4412e</item>
+        <item name="artSurface">#ffffff</item>
+        <item name="artSurfaceMuted">#f8f6f2</item>
+        <item name="artSurfaceSunken">#0a000000</item>
+        <item name="artHairline">#14000000</item>
+        <item name="artHairlineStrong">#24000000</item>
     </style>
 
-    <style name="Theme.ChineseArtwork.Home" parent="Theme.ChineseArtwork">
-        <item name="windowActionBar">false</item>
-        <item name="windowNoTitle">true</item>
-        <item name="android:statusBarColor">@color/page_background</item>
-        <item name="android:windowLightStatusBar">true</item>
+    <!-- 白：素白 -->
+    <style name="Theme.ChineseArtwork.White">
+        <item name="artPaper">#f6f6f7</item>
+        <item name="artSurfaceMuted">#f7f7f8</item>
+        <item name="artSeal">#3d3d42</item>
+        <item name="artSealStrong">#1f1f23</item>
+        <item name="artGlow2">#9698a0</item>
+        <item name="artGlow3">#aaacb4</item>
+        <item name="artHeroFrom">#36363b</item>
+        <item name="artHeroTo">#17171a</item>
+        <item name="artHeroGlow1">#9698a2</item>
+        <item name="artHeroGlow2">#60626c</item>
+    </style>
+
+    <!-- 藍：靛青 -->
+    <style name="Theme.ChineseArtwork.Blue">
+        <item name="artPaper">#edf2f8</item>
+        <item name="artSurfaceMuted">#f3f7fb</item>
+        <item name="artSeal">#2b5f9e</item>
+        <item name="artSealStrong">#204a7e</item>
+        <item name="artGlow2">#569ccc</item>
+        <item name="artGlow3">#606cbe</item>
+        <item name="artHeroFrom">#1d2a3c</item>
+        <item name="artHeroTo">#0d131c</item>
+        <item name="artHeroGlow1">#5496c8</item>
+        <item name="artHeroGlow2">#2b5faa</item>
+    </style>
+
+    <!-- 紫：藤紫 -->
+    <style name="Theme.ChineseArtwork.Purple">
+        <item name="artPaper">#f3f0f9</item>
+        <item name="artSurfaceMuted">#f8f6fc</item>
+        <item name="artSeal">#6f4fa8</item>
+        <item name="artSealStrong">#573b89</item>
+        <item name="artGlow2">#ba78be</item>
+        <item name="artGlow3">#6070c4</item>
+        <item name="artHeroFrom">#2a2338</item>
+        <item name="artHeroTo">#130f1b</item>
+        <item name="artHeroGlow1">#b274ba</item>
+        <item name="artHeroGlow2">#6848ac</item>
+    </style>
+
+    <!-- 粉：桃粉 -->
+    <style name="Theme.ChineseArtwork.Pink">
+        <item name="artPaper">#fbf0f3</item>
+        <item name="artSurfaceMuted">#fdf6f8</item>
+        <item name="artSeal">#b83b66</item>
+        <item name="artSealStrong">#982c52</item>
+        <item name="artGlow2">#e89c80</item>
+        <item name="artGlow3">#b080c8</item>
+        <item name="artHeroFrom">#38232b</item>
+        <item name="artHeroTo">#1a0f14</item>
+        <item name="artHeroGlow1">#e29284</item>
+        <item name="artHeroGlow2">#b83b66</item>
+    </style>
+
+    <!-- 石青石綠：青綠山水 -->
+    <style name="Theme.ChineseArtwork.Mineral">
+        <item name="artPaper">#ebf3f0</item>
+        <item name="artSurfaceMuted">#f3f8f6</item>
+        <item name="artSeal">#1f7a68</item>
+        <item name="artSealStrong">#1d5c86</item>
+        <item name="artGlow2">#2a6f9e</item>
+        <item name="artGlow3">#b8964a</item>
+        <item name="artHeroFrom">#17302f</item>
+        <item name="artHeroTo">#0b1719</item>
+        <item name="artHeroGlow1">#266ca0</item>
+        <item name="artHeroGlow2">#1f8068</item>
+    </style>
+
+    <!-- 暗：夜墨 -->
+    <style name="Theme.ChineseArtwork.Dark" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">?attr/artSeal</item>
+        <item name="colorOnPrimary">?attr/artOnSeal</item>
+        <item name="colorSurface">?attr/artSurface</item>
+        <item name="colorOnSurface">?attr/artInk</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="colorSurfaceContainer">?attr/artSurface</item>
+        <item name="colorSurfaceContainerLow">?attr/artSurface</item>
+        <item name="android:colorBackground">?attr/artPaper</item>
+        <item name="android:windowBackground">?attr/artPaper</item>
+        <item name="android:textColorPrimary">?attr/artInk</item>
+        <item name="android:textColorHint">?attr/artInk3</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.ChineseArtwork.Sheet</item>
+        <item name="artPaper">#111113</item>
+        <item name="artInk">#f5f5f7</item>
+        <item name="artInk2">#c7c7cc</item>
+        <item name="artInk3">#8e8e93</item>
+        <item name="artSeal">#ec7a64</item>
+        <item name="artSealStrong">#ff8c75</item>
+        <item name="artOnSeal">#1a0b07</item>
+        <item name="artDanger">#ff8a80</item>
+        <item name="artGlow2">#d9b26b</item>
+        <item name="artGlow3">#6fbfa8</item>
+        <item name="artHeroFrom">#2b2622</item>
+        <item name="artHeroTo">#14110f</item>
+        <item name="artHeroGlow1">#b8893b</item>
+        <item name="artHeroGlow2">#b4412e</item>
+        <item name="artSurface">#1c1c1e</item>
+        <item name="artSurfaceMuted">#232326</item>
+        <item name="artSurfaceSunken">#0fffffff</item>
+        <item name="artHairline">#14ffffff</item>
+        <item name="artHairlineStrong">#29ffffff</item>
+    </style>
+
+    <!-- 只覆寫底部面板的背景，顏色沿用目前色調 -->
+    <style name="ThemeOverlay.ChineseArtwork.Sheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.ChineseArtwork.Sheet</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
+    </style>
+    <style name="Widget.ChineseArtwork.Sheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">?attr/artSurface</item>
+    </style>
+
+    <!-- 文字 -->
+    <style name="Text.Title" parent="">
+        <item name="android:fontFamily">@font/noto_serif_tc_black</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">?attr/artInk</item>
+        <item name="android:textSize">27sp</item>
+        <item name="android:letterSpacing">0.05</item>
+    </style>
+    <style name="Text.Brush" parent="">
+        <item name="android:fontFamily">@font/noto_serif_tc_bold</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">?attr/artInk</item>
+        <item name="android:textSize">18sp</item>
+    </style>
+    <style name="Text.Body" parent="">
+        <item name="android:textColor">?attr/artInk2</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:lineSpacingMultiplier">1.25</item>
+    </style>
+    <style name="Text.Caption" parent="">
+        <item name="android:textColor">?attr/artInk3</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+    <style name="Text.Link" parent="">
+        <item name="android:textColor">?attr/artSeal</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Card" parent="Widget.Material3.CardView.Outlined">
+        <item name="cardBackgroundColor">?attr/artSurface</item>
+        <item name="cardCornerRadius">22dp</item>
+        <item name="strokeColor">?attr/artHairline</item>
+        <item name="strokeWidth">1dp</item>
+    </style>
+    <style name="Button.Seal" parent="Widget.Material3.Button">
+        <item name="backgroundTint">?attr/artSeal</item>
+        <item name="android:textColor">?attr/artOnSeal</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:minHeight">44dp</item>
+    </style>
+    <style name="Button.Text" parent="Widget.Material3.Button.TextButton">
+        <item name="android:textColor">?attr/artInk3</item>
+        <item name="android:minHeight">44dp</item>
+    </style>
+    <style name="Round" parent="">
+        <item name="cornerSize">50%</item>
+    </style>
+    <style name="Indicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/indicator</item>
+    </style>
+    <!-- 膠囊形輸入列 -->
+    <style name="Field" parent="">
+        <item name="android:background">@drawable/field</item>
+        <item name="android:minHeight">46dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:textColor">?attr/artInk</item>
+        <item name="android:textColorHint">?attr/artInk3</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:inputType">text</item>
     </style>
 </resources>

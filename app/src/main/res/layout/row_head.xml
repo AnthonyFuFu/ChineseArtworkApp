@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="14dp"
+    android:paddingEnd="12dp"
+    android:paddingStart="12dp"
+    android:paddingTop="16dp">
+
+    <TextView android:id="@+id/eyebrow"
+        style="@style/Text.Caption"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:importantForAccessibility="no"
+        android:letterSpacing="0.1"
+        android:textColor="?attr/artSeal"
+        android:textStyle="bold" />
+
+    <TextView android:id="@+id/title"
+        style="@style/Text.Brush"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:accessibilityHeading="true"
+        android:textSize="22sp" />
+</LinearLayout>

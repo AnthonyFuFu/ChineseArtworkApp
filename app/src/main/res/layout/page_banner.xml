@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView android:id="@+id/image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+    <View android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/banner_shade" />
+
+    <LinearLayout android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:orientation="vertical"
+        android:paddingBottom="68dp"
+        android:paddingEnd="24dp"
+        android:paddingStart="24dp">
+
+        <TextView android:id="@+id/subtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:layout_marginBottom="14dp"
+            android:background="@drawable/hero_tag"
+            android:gravity="center"
+            android:paddingEnd="14dp"
+            android:paddingStart="14dp"
+            android:textColor="@android:color/white"
+            android:textSize="14sp" />
+
+        <TextView android:id="@+id/title"
+            style="@style/Text.Title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@android:color/white"
+            android:textSize="34sp" />
+
+        <TextView android:id="@+id/description"
+            style="@style/Text.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:textColor="#dbffffff"
+            android:textSize="16sp" />
+
+        <TextView android:id="@+id/button"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginTop="24dp"
+            android:background="@drawable/hero_button"
+            android:gravity="center"
+            android:paddingEnd="22dp"
+            android:paddingStart="22dp"
+            android:textColor="#1d1d1f"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</FrameLayout>
