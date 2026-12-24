@@ -1,0 +1,28 @@
+# 編譯產物
+.gradle/
+build/
+.kotlin/
+.cxx/
+.externalNativeBuild/
+*.apk
+*.aab
+
+# 本機設定(內含這台電腦的 SDK 路徑)
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+captures/
+*.hprof
+
+# 簽章金鑰與密碼,絕對不可上傳
+*.jks
+*.keystore
+keystore.properties
+.env
+
+# 系統與記錄檔
+.DS_Store
+Thumbs.db
+*.log
