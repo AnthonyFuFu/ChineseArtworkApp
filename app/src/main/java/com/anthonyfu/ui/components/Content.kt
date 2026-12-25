@@ -273,7 +273,7 @@ fun SiteFooter(onOpenPage: (SitePage) -> Unit) {
     ArtCard(Modifier.fillMaxWidth().padding(top = 32.dp)) {
         Column(Modifier.padding(24.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                SealMark(40.dp)
+                BrandMark(44.dp)
                 Column {
                     Text(stringResource(R.string.app_name), style = ArtText.brush)
                     Text(stringResource(R.string.slogan), style = ArtText.caption, color = palette.ink3)

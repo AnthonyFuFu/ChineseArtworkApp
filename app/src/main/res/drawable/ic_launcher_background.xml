@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 朱砂印，與 iOS 的圖示相同 -->
+<!-- 墨色，與 iOS 的圖示相同 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
     <gradient
         android:angle="315"
-        android:endColor="#9A3424"
-        android:startColor="#B4412E" />
+        android:endColor="#0D0C0E"
+        android:startColor="#2A231A" />
 </shape>

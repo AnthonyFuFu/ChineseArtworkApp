@@ -1,6 +1,6 @@
-# 墨池集 ChineseArtworkApp
+# 墨山河 ChineseArtworkApp
 
-「墨池集」的 Android App，以 Kotlin 與 Jetpack Compose 開發。功能與設計對應
+「墨山河」的 Android App，以 Kotlin 與 Jetpack Compose 開發。功能與設計對應
 [iOS App](https://github.com/AnthonyFuFu/chinese_artwork) 與網站前端
 [chinese-artwork](https://github.com/AnthonyFuFu/chinese-artwork)。
 

@@ -58,7 +58,7 @@ import com.anthonyfu.ui.components.Avatar
 import com.anthonyfu.ui.components.Gutter
 import com.anthonyfu.ui.components.IconAction
 import com.anthonyfu.ui.components.LimitedFontScale
-import com.anthonyfu.ui.components.SealMark
+import com.anthonyfu.ui.components.BrandMark
 import com.anthonyfu.ui.dictionary.DictionaryScreen
 import com.anthonyfu.ui.theme.ArtText
 import com.anthonyfu.ui.theme.LocalApp
@@ -146,7 +146,7 @@ private fun MainScreen(
             Modifier.heightIn(min = 56.dp).padding(start = Gutter, end = 9.dp), // 頭像的觸控範圍比圖大 7dp，扣掉後右緣對齊 Gutter
             Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
         ) {
-            SealMark(30.dp)
+            BrandMark(32.dp)
             Text(stringResource(R.string.app_name), Modifier.weight(1f), style = ArtText.brush)
             AccountMenu(onProfile, onSettings)
         }

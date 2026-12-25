@@ -31,7 +31,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
@@ -50,8 +49,6 @@ import androidx.compose.ui.unit.sp
 import com.anthonyfu.R
 import com.anthonyfu.ui.theme.ArtText
 import com.anthonyfu.ui.theme.LocalPalette
-import com.anthonyfu.ui.theme.fixedBrush
-import com.anthonyfu.ui.theme.sealBackground
 
 val CardShape = RoundedCornerShape(22.dp)
 
@@ -67,17 +64,9 @@ fun ArtCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, conten
     }
 }
 
-/** 「藝」字印章。 */
+/** 標誌：滿月裡的山與河，顏色隨色調改變。 */
 @Composable
-fun SealMark(size: Dp) {
-    val palette = LocalPalette.current
-    Box(
-        Modifier.size(size).clip(RoundedCornerShape(size * 0.3f)).sealBackground(palette).clearAndSetSemantics {},
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(stringResource(R.string.seal_mark), style = fixedBrush(size * 0.55f), color = palette.onSeal)
-    }
-}
+fun BrandMark(size: Dp) = Icon(painterResource(R.drawable.ic_brand), null, Modifier.size(size), LocalPalette.current.seal)
 
 @Composable
 fun SealButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {

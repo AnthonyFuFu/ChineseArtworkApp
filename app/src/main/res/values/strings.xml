@@ -1,8 +1,8 @@
 <resources>
-    <string name="app_name">墨池集</string>
+    <string name="app_name">墨山河</string>
     <string name="seal_mark">墨</string>
-    <string name="slogan">以筆墨為橋，連結古今書畫之美</string>
-    <string name="copyright">© 墨池集</string>
+    <string name="slogan">筆墨之間，自有山河</string>
+    <string name="copyright">© 墨山河</string>
     <string name="back">返回</string>
     <string name="close">關閉</string>
     <string name="arrow">%s →</string>
