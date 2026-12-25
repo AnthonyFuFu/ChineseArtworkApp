@@ -78,10 +78,11 @@ fun CharactersScreen() {
     BackHandler(router.isGridShowing) { router.isGridOpen = false }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val sheet = rememberGridSheet(maxHeight)
+        val sheet = rememberGridSheet(maxHeight, maxWidth)
+        val titleEndInset = if (maxHeight < 400.dp) 36.dp else 0.dp // 矮螢幕上把手就在標題旁邊，標題要讓開
         Column {
             SearchBar()
-            CharacterList(Modifier.weight(1f), 88.dp + sheet.visibleHeight)
+            CharacterList(Modifier.weight(1f), 88.dp + sheet.visibleHeight, titleEndInset)
         }
         if (router.isGridOpen) {
             GridPanel(
@@ -125,14 +126,14 @@ private fun SearchBar() {
 }
 
 @Composable
-private fun CharacterList(modifier: Modifier, bottomPadding: Dp) {
+private fun CharacterList(modifier: Modifier, bottomPadding: Dp, titleEndInset: Dp) {
     val store = LocalApp.current.characters
     val router = LocalApp.current.router
     val state = rememberLazyGridState()
     // 換了文字就回到最上方；切換分頁回來時不動
     var shownQuery by rememberSaveable { mutableStateOf(store.query) }
     LaunchedEffect(store.query) {
-        if (shownQuery != store.query) state.scrollToItem(0)
+        if (shownQuery != store.query) state.requestScrollToItem(0)
         shownQuery = store.query
     }
     CardGrid(320.dp, modifier, state, spacing = 0.dp, bottomPadding = bottomPadding) {
@@ -141,6 +142,7 @@ private fun CharacterList(modifier: Modifier, bottomPadding: Dp) {
             PageTitle(
                 R.string.dictionary, R.string.dictionary_description,
                 if (selections.isEmpty()) null else stringResource(R.string.selected_count, selections.count { it != null }, selections.size),
+                titleEndInset,
             )
         }
         when {

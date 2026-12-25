@@ -1,5 +1,6 @@
 package com.anthonyfu
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -11,7 +12,9 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
@@ -20,6 +23,12 @@ import org.junit.Test
 class MainActivityTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
+
+    private val state get() = (rule.activity.application as App).state
+
+    /** 狀態由 App 持有，前一個測試可能讓集字格開著。 */
+    @Before
+    fun closeGrid() = rule.runOnUiThread { state.router.isGridOpen = false }
 
     /** 等後端資料載入後出現。 */
     private fun waitForText(text: String) = rule.waitUntilAtLeastOneExists(hasText(text), 15_000)
@@ -56,9 +65,11 @@ class MainActivityTest {
         rule.onAllNodesWithText("字典").onFirst().performClick()
         type(R.string.query_hint, "永")
         rule.onNodeWithText("查字").performClick()
-        rule.waitUntilAtLeastOneExists(hasContentDescription("永 甲骨 1"), 15_000)
-        rule.onNodeWithContentDescription("永 甲骨 1").performClick()
-        waitForText("1 / 1 字已選")
+        rule.waitUntil(15_000) { state.characters.isReady }
+        rule.scrollPageTo(hasText("第 1 格"))
+        // 小螢幕上字形可能只露出一角，直接觸發點按
+        rule.onNodeWithContentDescription("永 甲骨 1").performSemanticsAction(SemanticsActions.OnClick)
+        rule.scrollPageTo(hasText("1 / 1 字已選"))
         rule.onNodeWithContentDescription("展開集字格").performClick()
         rule.waitUntilAtLeastOneExists(hasContentDescription("集字格，已填 1 個字"), 5_000)
     }

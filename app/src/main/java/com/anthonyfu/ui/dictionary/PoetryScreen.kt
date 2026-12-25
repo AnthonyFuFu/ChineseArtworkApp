@@ -90,7 +90,7 @@ fun PoetryScreen() {
             fullWidth {
                 Column {
                     PageTitle(R.string.poetry, R.string.poetry_description)
-                    dynasty?.description?.let { Text(it, Modifier.padding(4.dp), palette.ink3) }
+                    dynasty?.description?.let { Text(it, Modifier.padding(vertical = 4.dp), palette.ink3) }
                 }
             }
             loadState(app.content.dynasties)
@@ -130,7 +130,7 @@ private fun PoetButton(poet: Poet, isActive: Boolean, onClick: () -> Unit) {
 @Composable
 private fun PoetHead(poet: Poet) {
     val palette = LocalPalette.current
-    Column(Modifier.padding(4.dp, 18.dp, 4.dp, 8.dp), Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.padding(top = 18.dp, bottom = 8.dp), Arrangement.spacedBy(6.dp)) {
         Text(poet.name, Modifier.semantics { heading() }, style = ArtText.brush, fontSize = 24.sp)
         if (poet.aliases.isNotEmpty()) Text(poet.aliases, style = ArtText.caption, color = palette.ink3)
         poet.description?.let { Text(it, color = palette.ink2) }

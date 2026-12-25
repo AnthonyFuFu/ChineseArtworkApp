@@ -135,7 +135,7 @@ fun ArtField(
 fun ToolBar(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val palette = LocalPalette.current
     Column(
-        modifier.padding(horizontal = 12.dp).padding(bottom = 4.dp).fillMaxWidth()
+        modifier.padding(horizontal = Gutter).padding(bottom = 4.dp).fillMaxWidth()
             .background(palette.surface, RoundedCornerShape(28.dp))
             .border(1.dp, palette.hairline, RoundedCornerShape(28.dp))
             .padding(8.dp),
@@ -147,7 +147,7 @@ fun ToolBar(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 @Composable
 fun SectionHead(eyebrow: String, title: String) {
     val palette = LocalPalette.current
-    Column(Modifier.padding(start = 4.dp, end = 4.dp, top = 24.dp), Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.padding(top = 24.dp), Arrangement.spacedBy(6.dp)) {
         Text(
             stringResource(R.string.eyebrow, eyebrow), Modifier.clearAndSetSemantics {},
             style = ArtText.caption, fontWeight = FontWeight.Bold, letterSpacing = 0.1.em, color = palette.seal,
@@ -158,9 +158,9 @@ fun SectionHead(eyebrow: String, title: String) {
 
 /** 工具頁的大標題。 */
 @Composable
-fun PageTitle(title: Int, description: Int, trailing: String? = null) {
+fun PageTitle(title: Int, description: Int, trailing: String? = null, endInset: Dp = 0.dp) {
     val palette = LocalPalette.current
-    Row(Modifier.padding(horizontal = 4.dp, vertical = 12.dp), Arrangement.spacedBy(16.dp), Alignment.Bottom) {
+    Row(Modifier.padding(top = 12.dp, end = endInset, bottom = 12.dp), Arrangement.spacedBy(16.dp), Alignment.Bottom) {
         Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
             Text(stringResource(title), Modifier.semantics { heading() }, style = ArtText.title)
             Text(stringResource(description), style = ArtText.caption, color = palette.ink3)

@@ -13,6 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+/** 畫面左右的留白；所有頁面、工具列與橫幅都用這個值，左右緣才會對齊。 */
+val Gutter = 16.dp
+
 /** 各頁共用的直向清單：依寬度自動並排卡片，底部讓出客服按鈕。 */
 @Composable
 fun CardGrid(
@@ -27,7 +30,7 @@ fun CardGrid(
     HideKeyboardOnDrag(state.interactionSource)
     LazyVerticalGrid(
         cells, modifier, state,
-        PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPadding),
+        PaddingValues(start = Gutter, end = Gutter, bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(spacing),
         horizontalArrangement = Arrangement.spacedBy(spacing),
         content = content,

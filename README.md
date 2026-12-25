@@ -33,6 +33,14 @@
 ./gradlew connectedDebugAndroidTest # 畫面測試，需要模擬器或手機，並能連上後端
 ```
 
+畫面測試包含版面檢查（標題對齊、集字格是否看得見），改版面後請在小手機與平板的模擬器各跑一次。
+左右留白一律用 `Gutter`，不要另外寫數字。
+
+## AI 協作（MCP）
+
+`.mcp.json` 設定了 [mobile-mcp](https://github.com/mobile-next/mobile-mcp)，讓 Claude Code 能操作模擬器或手機、截圖與看紀錄。
+需要 Node.js 20 以上、`adb` 在 PATH 裡，並先開好模擬器。
+
 ## 專案結構
 
 ```

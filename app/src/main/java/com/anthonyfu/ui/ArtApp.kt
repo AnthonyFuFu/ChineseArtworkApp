@@ -54,6 +54,7 @@ import com.anthonyfu.R
 import com.anthonyfu.data.AppTab
 import com.anthonyfu.model.Article
 import com.anthonyfu.ui.components.Avatar
+import com.anthonyfu.ui.components.Gutter
 import com.anthonyfu.ui.components.IconAction
 import com.anthonyfu.ui.components.SealMark
 import com.anthonyfu.ui.dictionary.DictionaryScreen
@@ -127,7 +128,7 @@ private fun MainScreen(onOpenArticle: (Article, ArticleCollection) -> Unit, onPr
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding(),
     ) {
         Row(
-            Modifier.height(56.dp).padding(start = 20.dp, end = 12.dp),
+            Modifier.height(56.dp).padding(start = Gutter, end = 9.dp), // 頭像的觸控範圍比圖大 7dp，扣掉後右緣對齊 Gutter
             Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
         ) {
             SealMark(30.dp)
@@ -148,7 +149,7 @@ private fun MainScreen(onOpenArticle: (Article, ArticleCollection) -> Unit, onPr
             // 集字格面板展開時讓出位置
             if (!router.isGridShowing) {
                 FloatingActionButton(
-                    { showsChat = true }, Modifier.align(Alignment.BottomEnd).padding(14.dp),
+                    { showsChat = true }, Modifier.align(Alignment.BottomEnd).padding(Gutter),
                     CircleShape, palette.seal, palette.onSeal,
                 ) { Icon(painterResource(R.drawable.ic_chat), stringResource(R.string.open_chat)) }
             }
@@ -164,15 +165,17 @@ private fun TabBar() {
     val palette = LocalPalette.current
     val router = LocalApp.current.router
     NavigationBar(containerColor = palette.surface) {
-        for (tab in AppTab.entries) {
-            NavigationBarItem(
-                router.tab == tab, { router.tab = tab },
-                { Icon(painterResource(tab.icon), null) },
-                label = { Text(stringResource(tab.label), fontSize = 12.sp) },
-                colors = NavigationBarItemDefaults.colors(
-                    palette.seal, palette.seal, palette.seal.copy(alpha = 0.14f), palette.ink3, palette.ink3,
-                ),
-            )
+        Row(Modifier.fillMaxWidth()) { // NavigationBar 的項目間距在 320dp 的手機上會切掉底色
+            for (tab in AppTab.entries) {
+                NavigationBarItem(
+                    router.tab == tab, { router.tab = tab },
+                    { Icon(painterResource(tab.icon), null) },
+                    label = { Text(stringResource(tab.label), fontSize = 12.sp) },
+                    colors = NavigationBarItemDefaults.colors(
+                        palette.seal, palette.seal, palette.seal.copy(alpha = 0.14f), palette.ink3, palette.ink3,
+                    ),
+                )
+            }
         }
     }
 }

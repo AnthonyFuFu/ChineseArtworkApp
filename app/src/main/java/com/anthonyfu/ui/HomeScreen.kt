@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
@@ -41,6 +42,7 @@ import com.anthonyfu.model.Banner
 import com.anthonyfu.ui.components.ArticleCard
 import com.anthonyfu.ui.components.CardGrid
 import com.anthonyfu.ui.components.CardShape
+import com.anthonyfu.ui.components.Gutter
 import com.anthonyfu.ui.components.HeroText
 import com.anthonyfu.ui.components.LoadOnEnter
 import com.anthonyfu.ui.components.RemoteImage
@@ -70,7 +72,7 @@ fun HomeScreen(onOpen: (Article, ArticleCollection) -> Unit) {
         loadState(content.articles)
         if (articles.isNotEmpty()) fullWidth {
             Row(
-                Modifier.bleed(16.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp).height(IntrinsicSize.Max),
+                Modifier.bleed(Gutter).horizontalScroll(rememberScrollState()).padding(horizontal = Gutter).height(IntrinsicSize.Max),
                 Arrangement.spacedBy(16.dp),
             ) {
                 for (article in articles) {
@@ -100,7 +102,9 @@ private fun BannerCarousel(banners: List<Banner>, articles: List<Article>, onOpe
         delay(BANNER_INTERVAL_MS)
         pager.animateScrollToPage((pager.settledPage + 1) % banners.size)
     }
-    Box(Modifier.height(500.dp).clip(CardShape).heroBackground(LocalPalette.current)) {
+    // 矮螢幕上縮短橫幅，下方的消息才看得到
+    val height = (LocalConfiguration.current.screenHeightDp * 0.7f).dp.coerceIn(320.dp, 500.dp)
+    Box(Modifier.height(height).clip(CardShape).heroBackground(LocalPalette.current)) {
         HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
             val banner = banners[page]
             BannerSlide(banner, articles.find { it.id == banner.newsId }, onOpen)

@@ -56,6 +56,7 @@ import com.anthonyfu.ui.components.ArtCard
 import com.anthonyfu.ui.components.ArtField
 import com.anthonyfu.ui.components.CardGrid
 import com.anthonyfu.ui.components.CharacterTile
+import com.anthonyfu.ui.components.Gutter
 import com.anthonyfu.ui.components.LoadOnEnter
 import com.anthonyfu.ui.components.PageTitle
 import com.anthonyfu.ui.components.SealButton
@@ -124,14 +125,14 @@ fun RadicalsScreen() {
             fullWidth {
                 Column {
                     PageTitle(R.string.radicals, R.string.radicals_description)
-                    if (lookupMissed) Text(stringResource(R.string.lookup_missed), Modifier.padding(4.dp), palette.seal)
+                    if (lookupMissed) Text(stringResource(R.string.lookup_missed), Modifier.padding(vertical = 4.dp), palette.seal)
                 }
             }
             loadState(remote)
             if (selected != null) fullWidth { RadicalDetail(selected) }
             for ((count, items) in groups) {
                 fullWidth {
-                    Text(strokeLabel(count), Modifier.padding(start = 4.dp, top = 14.dp).semantics { heading() }, palette.ink3)
+                    Text(strokeLabel(count), Modifier.padding(top = 14.dp).semantics { heading() }, palette.ink3)
                 }
                 items(items) { RadicalButton(it, it == selected) { select(it) } }
             }
@@ -213,7 +214,7 @@ private fun PickedTray() {
     LaunchedEffect(characters.size) { if (characters.isNotEmpty()) state.animateScrollToItem(characters.lastIndex) }
 
     Row(
-        Modifier.padding(start = 12.dp, top = 4.dp, end = 84.dp, bottom = 8.dp).fillMaxWidth().heightIn(min = 64.dp)
+        Modifier.padding(start = Gutter, top = 4.dp, end = 84.dp, bottom = 8.dp).fillMaxWidth().heightIn(min = 64.dp)
             .background(palette.surface, CircleShape).border(1.dp, palette.hairline, CircleShape).padding(start = 14.dp, end = 8.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {

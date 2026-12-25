@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,6 +36,7 @@ import com.anthonyfu.R
 import com.anthonyfu.model.Glyph
 import com.anthonyfu.model.GridSettings
 import com.anthonyfu.ui.components.GridControls
+import com.anthonyfu.ui.components.Gutter
 import com.anthonyfu.ui.components.IconAction
 import com.anthonyfu.ui.theme.ArtText
 import com.anthonyfu.ui.theme.LocalApp
@@ -43,28 +47,38 @@ import kotlin.math.abs
 private const val HALF = 0.6f
 private const val FULL = 1f
 
+/** 上下排列時，標題、格子與設定都看得見所需的高度。 */
+private val STACKED_HEIGHT = 360.dp
+
 /** 從下方拉出的面板；fraction 為佔畫面高度的比例，內容只使用看得見的高度。 */
 @Stable
-class GridSheet(val fraction: Animatable<Float, *>, private val maxHeight: Dp) {
+class GridSheet(val fraction: Animatable<Float, *>, private val maxHeight: Dp, maxWidth: Dp) {
     val visibleHeight get() = maxHeight * fraction.value
+
+    /** 又寬又矮時，格子與設定左右並排。 */
+    val isSideBySide = maxWidth >= 600.dp && maxHeight < 700.dp
+
+    /** 展開時的高度；半高放不下就直接全高。 */
+    val opened = if (maxHeight * HALF < STACKED_HEIGHT && !(isSideBySide && maxHeight > 420.dp)) FULL else HALF
 
     /** 放開後停在最近的位置，回傳是否應該收合。 */
     suspend fun settle(velocity: Float): Boolean {
-        val target = listOf(0f, HALF, FULL).minBy { abs(it - (fraction.value - velocity * 0.15f)) }
+        val target = listOf(0f, opened, FULL).minBy { abs(it - (fraction.value - velocity * 0.15f)) }
         fraction.animateTo(target)
         return target == 0f
     }
 }
 
 @Composable
-fun rememberGridSheet(maxHeight: Dp): GridSheet {
+fun rememberGridSheet(maxHeight: Dp, maxWidth: Dp): GridSheet {
     val isOpen = LocalApp.current.router.isGridOpen
-    val fraction = remember { Animatable(if (isOpen) HALF else 0f) }
+    val fraction = remember { Animatable(0f) }
+    val sheet = remember(maxHeight, maxWidth) { GridSheet(fraction, maxHeight, maxWidth) }
     LaunchedEffect(isOpen) {
-        if (isOpen && fraction.value == 0f) fraction.animateTo(HALF)
+        if (isOpen && fraction.value == 0f) fraction.animateTo(sheet.opened)
         if (!isOpen) fraction.snapTo(0f)
     }
-    return remember(maxHeight) { GridSheet(fraction, maxHeight) }
+    return sheet
 }
 
 /** 集字格面板；拖曳標題列可展開到全高或收合。 */
@@ -82,7 +96,7 @@ fun BoxScope.GridPanel(glyphs: List<Glyph?>, settings: GridSettings, sheet: Grid
         Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(sheet.visibleHeight)
             .shadow(12.dp, shape).background(palette.surface, shape)
             .pointerInput(Unit) {} // 不讓觸控穿到底下的清單
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = Gutter),
     ) {
         Row(
             Modifier.fillMaxWidth().draggable(drag, Orientation.Vertical, onDragStopped = { velocity ->
@@ -98,7 +112,14 @@ fun BoxScope.GridPanel(glyphs: List<Glyph?>, settings: GridSettings, sheet: Grid
         if (overflow > 0) {
             Text(stringResource(R.string.grid_overflow, overflow), Modifier.padding(bottom = 8.dp), style = ArtText.caption, color = palette.seal)
         }
-        PoemGrid(glyphs, settings, Modifier.weight(1f).fillMaxWidth())
-        GridControls(settings, Modifier.padding(vertical = 10.dp), onChange)
+        if (sheet.isSideBySide) {
+            Row(Modifier.weight(1f).padding(bottom = 10.dp), Arrangement.spacedBy(16.dp)) {
+                PoemGrid(glyphs, settings, Modifier.weight(1f).fillMaxHeight())
+                GridControls(settings, Modifier.weight(1f).verticalScroll(rememberScrollState()), onChange)
+            }
+        } else {
+            PoemGrid(glyphs, settings, Modifier.weight(1f).fillMaxWidth())
+            GridControls(settings, Modifier.padding(vertical = 10.dp), onChange)
+        }
     }
 }

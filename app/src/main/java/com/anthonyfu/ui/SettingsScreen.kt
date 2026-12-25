@@ -42,6 +42,7 @@ import com.anthonyfu.model.GridSettings
 import com.anthonyfu.ui.components.ArtCard
 import com.anthonyfu.ui.components.Avatar
 import com.anthonyfu.ui.components.GridControls
+import com.anthonyfu.ui.components.Gutter
 import com.anthonyfu.ui.components.PageTitle
 import com.anthonyfu.ui.theme.ArtText
 import com.anthonyfu.ui.theme.LocalApp
@@ -55,7 +56,7 @@ import com.anthonyfu.ui.theme.sealBackground
 @Composable
 fun SettingsScreen(onEditProfile: () -> Unit) {
     val palette = LocalPalette.current
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 32.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(start = Gutter, end = Gutter, bottom = 32.dp)) {
         PageTitle(R.string.account_settings, R.string.settings_description)
         ArtCard {
             Column {

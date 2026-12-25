@@ -7,6 +7,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.anthonyfu.data.DictionarySection
+import com.anthonyfu.ui.components.Gutter
 import com.anthonyfu.ui.components.SegmentedChoice
 import com.anthonyfu.ui.theme.LocalApp
 
@@ -18,7 +19,7 @@ fun DictionaryScreen() {
     Column {
         SegmentedChoice(
             DictionarySection.entries, { it.label }, router.section,
-            Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+            Modifier.padding(start = Gutter, end = Gutter, bottom = 8.dp),
         ) { router.section = it }
         screens.SaveableStateProvider(router.section) {
             when (router.section) {

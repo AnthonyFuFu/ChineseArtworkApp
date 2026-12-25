@@ -60,7 +60,7 @@ fun ArticleScreen(id: Int, collection: ArticleCollection, onOpen: (Article) -> U
 @Composable
 private fun ArticleBody(article: Article) {
     val palette = LocalPalette.current
-    Column(Modifier.padding(horizontal = 4.dp)) {
+    Column {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             ArticleTag(article.type, onImage = false)
             Text(article.formattedDate, style = ArtText.caption, color = palette.ink3)

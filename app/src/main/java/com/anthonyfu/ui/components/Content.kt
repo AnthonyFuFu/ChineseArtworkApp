@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -74,6 +75,7 @@ fun RemoteImage(path: String?, modifier: Modifier) {
 /** 橫幅上的標籤、標題與說明；首頁輪播與各頁橫幅共用。 */
 @Composable
 fun HeroText(subtitle: String?, title: String, description: String?) {
+    val isNarrow = LocalConfiguration.current.screenWidthDp < 360
     if (subtitle != null) {
         Text(
             subtitle,
@@ -84,7 +86,7 @@ fun HeroText(subtitle: String?, title: String, description: String?) {
             Color.White, 14.sp, lineHeight = 20.sp,
         )
     }
-    Text(title, Modifier.semantics { heading() }, style = ArtText.title, fontSize = 34.sp, color = Color.White)
+    Text(title, Modifier.semantics { heading() }, style = ArtText.title, fontSize = if (isNarrow) 29.sp else 34.sp, color = Color.White)
     if (description != null) {
         Text(description, Modifier.padding(top = 12.dp), Color.White.copy(alpha = 0.86f), 16.sp)
     }
@@ -92,7 +94,7 @@ fun HeroText(subtitle: String?, title: String, description: String?) {
 
 @Composable
 fun HeroPanel(subtitle: Int, title: Int, description: Int, glyph: Int) {
-    Box(Modifier.fillMaxWidth().height(360.dp).clip(CardShape).heroBackground(LocalPalette.current)) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 360.dp).clip(CardShape).heroBackground(LocalPalette.current)) {
         Text(
             stringResource(glyph), Modifier.align(Alignment.CenterEnd).clearAndSetSemantics {},
             style = fixedBrush(230.dp, FontWeight.Black), color = Color.White.copy(alpha = 0.1f),

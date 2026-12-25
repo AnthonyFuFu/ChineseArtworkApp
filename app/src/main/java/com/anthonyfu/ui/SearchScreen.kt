@@ -23,6 +23,7 @@ import com.anthonyfu.ui.components.ArtField
 import com.anthonyfu.ui.components.ArtistCard
 import com.anthonyfu.ui.components.ArtworkCard
 import com.anthonyfu.ui.components.CardGrid
+import com.anthonyfu.ui.components.Gutter
 import com.anthonyfu.ui.components.LoadOnEnter
 import com.anthonyfu.ui.components.Prompt
 import com.anthonyfu.ui.components.SectionHead
@@ -47,7 +48,7 @@ fun SearchScreen() {
     Column {
         ArtField(
             keyword, { keyword = it }, stringResource(R.string.search_hint),
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+            Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, bottom = 8.dp),
             R.drawable.ic_search, ImeAction.Search,
         ) { focus.clearFocus() }
         CardGrid(320.dp, Modifier.weight(1f)) {

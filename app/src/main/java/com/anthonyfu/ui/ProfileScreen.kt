@@ -38,6 +38,7 @@ import com.anthonyfu.model.Member
 import com.anthonyfu.ui.components.ArtCard
 import com.anthonyfu.ui.components.Avatar
 import com.anthonyfu.ui.components.AvatarEncoder
+import com.anthonyfu.ui.components.Gutter
 import com.anthonyfu.ui.components.PageTitle
 import com.anthonyfu.ui.components.SealButton
 import com.anthonyfu.ui.theme.ArtText
@@ -104,7 +105,7 @@ fun ProfileScreen() {
         message = R.string.saved
     }
 
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 32.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(start = Gutter, end = Gutter, bottom = 32.dp)) {
         PageTitle(R.string.profile, R.string.profile_description)
         ArtCard {
             Column(Modifier.padding(24.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
