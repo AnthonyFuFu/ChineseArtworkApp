@@ -10,9 +10,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,12 +25,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,16 +44,17 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.anthonyfu.R
 import com.anthonyfu.data.DictionarySection
 import com.anthonyfu.model.Glyph
+import com.anthonyfu.model.PaperLayout
 import com.anthonyfu.ui.components.ArrowText
 import com.anthonyfu.ui.components.ArtField
 import com.anthonyfu.ui.components.CardGrid
 import com.anthonyfu.ui.components.CharacterTile
 import com.anthonyfu.ui.components.GlyphTile
+import com.anthonyfu.ui.components.Gutter
 import com.anthonyfu.ui.components.LoadMessage
 import com.anthonyfu.ui.components.PageTitle
 import com.anthonyfu.ui.components.Prompt
@@ -68,7 +69,7 @@ import com.anthonyfu.ui.theme.fixedBrush
 
 private val EXAMPLES = listOf("永字八法", "天地玄黃", "上善若水")
 
-/** 書法字典：輸入一句話，為每個字挑字形，排進集字格。 */
+/** 書法字典：輸入一句話，為每個字挑字形，排進集字格或春聯。 */
 @Composable
 fun CharactersScreen() {
     val app = LocalApp.current
@@ -77,24 +78,33 @@ fun CharactersScreen() {
     val focus = LocalFocusManager.current
     BackHandler(router.isGridShowing) { router.isGridOpen = false }
 
+    val settings = router.adjustedGrid ?: app.preferences.gridDefaults
+    val layout = remember(settings) { PaperLayout.of(settings) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val sheet = rememberGridSheet(maxHeight, maxWidth)
-        val titleEndInset = if (maxHeight < 400.dp) 36.dp else 0.dp // 矮螢幕上把手就在標題旁邊，標題要讓開
-        Column {
-            SearchBar()
-            CharacterList(Modifier.weight(1f), 88.dp + sheet.visibleHeight, titleEndInset)
+        val isWide = maxWidth >= 840.dp // 夠寬就停靠在右側，和字形並排
+        val isCovered = router.isGridOpen && !isWide
+        val panel = @Composable { modifier: Modifier ->
+            GridPanel(layout, store.selections, settings, modifier, { router.adjustedGrid = it }) { router.isGridOpen = false }
         }
-        if (router.isGridOpen) {
-            GridPanel(
-                store.selections, router.adjustedGrid ?: app.preferences.gridDefaults, sheet,
-                onChange = { router.adjustedGrid = it }, onClose = { router.isGridOpen = false },
-            )
-        } else {
-            GridHandle(Modifier.align(Alignment.CenterEnd)) {
-                focus.clearFocus()
-                router.isGridOpen = true
+        Row {
+            Box(Modifier.weight(1f).then(if (isCovered) Modifier.clearAndSetSemantics {} else Modifier)) {
+                Column {
+                    SearchBar()
+                    CharacterList(layout.cells.map { it.label }, Modifier.weight(1f))
+                }
+                if (!router.isGridOpen) {
+                    GridBar(
+                        settings.paper, store.selections, layout.cells.size,
+                        Modifier.align(Alignment.BottomStart).padding(start = Gutter, end = Gutter + 66.dp, bottom = Gutter), // 右側是客服按鈕
+                    ) {
+                        focus.clearFocus()
+                        router.isGridOpen = true
+                    }
+                }
             }
+            if (router.isGridOpen && isWide) panel(Modifier.width(340.dp).fillMaxHeight())
         }
+        if (isCovered) panel(Modifier.fillMaxSize())
     }
 }
 
@@ -126,7 +136,7 @@ private fun SearchBar() {
 }
 
 @Composable
-private fun CharacterList(modifier: Modifier, bottomPadding: Dp, titleEndInset: Dp) {
+private fun CharacterList(positions: List<String>, modifier: Modifier) {
     val store = LocalApp.current.characters
     val router = LocalApp.current.router
     val state = rememberLazyGridState()
@@ -136,13 +146,12 @@ private fun CharacterList(modifier: Modifier, bottomPadding: Dp, titleEndInset: 
         if (shownQuery != store.query) state.requestScrollToItem(0)
         shownQuery = store.query
     }
-    CardGrid(320.dp, modifier, state, spacing = 0.dp, bottomPadding = bottomPadding) {
+    CardGrid(320.dp, modifier, state, spacing = 0.dp, bottomPadding = 88.dp) {
         fullWidth {
             val selections = store.selections
             PageTitle(
                 R.string.dictionary, R.string.dictionary_description,
                 if (selections.isEmpty()) null else stringResource(R.string.selected_count, selections.count { it != null }, selections.size),
-                titleEndInset,
             )
         }
         when {
@@ -158,13 +167,13 @@ private fun CharacterList(modifier: Modifier, bottomPadding: Dp, titleEndInset: 
                 store.characters,
                 key = { index, character -> "$index-$character" },
                 span = { _, _ -> GridItemSpan(maxLineSpan) },
-            ) { index, character -> CharacterRow(index, character) }
+            ) { index, character -> CharacterRow(index, character, positions.getOrNull(index)) }
         }
     }
 }
 
 @Composable
-private fun CharacterRow(index: Int, character: String) {
+private fun CharacterRow(index: Int, character: String, position: String?) {
     val palette = LocalPalette.current
     val store = LocalApp.current.characters
     val glyphs = store.glyphsOf(character)
@@ -176,7 +185,7 @@ private fun CharacterRow(index: Int, character: String) {
         Row(Modifier.padding(horizontal = 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             CharacterTile(character, 56.dp)
             Column {
-                Text(stringResource(R.string.position, index + 1), style = ArtText.link, color = palette.seal)
+                Text(position ?: stringResource(R.string.no_room), style = ArtText.link, color = palette.seal)
                 Text(stringResource(R.string.glyph_count, glyphs.size), style = ArtText.caption, color = palette.ink3)
             }
         }
@@ -220,21 +229,6 @@ private fun GlyphCard(glyph: Glyph, isSelected: Boolean, onSelect: () -> Unit) {
         }
         Box(Modifier.weight(1f).padding(horizontal = 4.dp), Alignment.CenterStart) {
             Text(glyph.fontName, style = fixedBrush(14.dp), maxLines = 1)
-        }
-    }
-}
-
-/** 收合時貼在右側的把手。 */
-@Composable
-private fun GridHandle(modifier: Modifier, onOpen: () -> Unit) {
-    val palette = LocalPalette.current
-    val label = stringResource(R.string.open_grid)
-    Surface(
-        onOpen, modifier.padding(end = 6.dp).semantics { contentDescription = label },
-        shape = CircleShape, color = palette.surface, shadowElevation = 4.dp,
-    ) {
-        Box(Modifier.width(40.dp).height(96.dp), Alignment.Center) {
-            Text(stringResource(R.string.grid_vertical), Modifier.clearAndSetSemantics {}, style = fixedBrush(14.dp))
         }
     }
 }

@@ -1,125 +1,160 @@
 package com.anthonyfu.ui.dictionary
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.anthonyfu.R
 import com.anthonyfu.model.Glyph
 import com.anthonyfu.model.GridSettings
+import com.anthonyfu.model.PaperKind
+import com.anthonyfu.model.PaperLayout
+import com.anthonyfu.ui.components.GlyphTile
 import com.anthonyfu.ui.components.GridControls
-import com.anthonyfu.ui.components.Gutter
 import com.anthonyfu.ui.components.IconAction
+import com.anthonyfu.ui.components.LimitedFontScale
+import com.anthonyfu.ui.components.SegmentedChoice
 import com.anthonyfu.ui.theme.ArtText
-import com.anthonyfu.ui.theme.LocalApp
 import com.anthonyfu.ui.theme.LocalPalette
-import kotlinx.coroutines.launch
-import kotlin.math.abs
 
-private const val HALF = 0.6f
-private const val FULL = 1f
-
-/** 上下排列時，標題、格子與設定都看得見所需的高度。 */
-private val STACKED_HEIGHT = 360.dp
-
-/** 從下方拉出的面板；fraction 為佔畫面高度的比例，內容只使用看得見的高度。 */
-@Stable
-class GridSheet(val fraction: Animatable<Float, *>, private val maxHeight: Dp, maxWidth: Dp) {
-    val visibleHeight get() = maxHeight * fraction.value
-
-    /** 又寬又矮時，格子與設定左右並排。 */
-    val isSideBySide = maxWidth >= 600.dp && maxHeight < 700.dp
-
-    /** 展開時的高度；半高放不下就直接全高。 */
-    val opened = if (maxHeight * HALF < STACKED_HEIGHT && !(isSideBySide && maxHeight > 420.dp)) FULL else HALF
-
-    /** 放開後停在最近的位置，回傳是否應該收合。 */
-    suspend fun settle(velocity: Float): Boolean {
-        val target = listOf(0f, opened, FULL).minBy { abs(it - (fraction.value - velocity * 0.15f)) }
-        fraction.animateTo(target)
-        return target == 0f
-    }
-}
-
+/** 集字格與春聯。平時只佔底部一條（GridBar），不擋住字形；點開才看整張。 */
 @Composable
-fun rememberGridSheet(maxHeight: Dp, maxWidth: Dp): GridSheet {
-    val isOpen = LocalApp.current.router.isGridOpen
-    val fraction = remember { Animatable(0f) }
-    val sheet = remember(maxHeight, maxWidth) { GridSheet(fraction, maxHeight, maxWidth) }
-    LaunchedEffect(isOpen) {
-        if (isOpen && fraction.value == 0f) fraction.animateTo(sheet.opened)
-        if (!isOpen) fraction.snapTo(0f)
-    }
-    return sheet
-}
-
-/** 集字格面板；拖曳標題列可展開到全高或收合。 */
-@Composable
-fun BoxScope.GridPanel(glyphs: List<Glyph?>, settings: GridSettings, sheet: GridSheet, onChange: (GridSettings) -> Unit, onClose: () -> Unit) {
+fun GridPanel(
+    layout: PaperLayout, glyphs: List<Glyph?>, settings: GridSettings, modifier: Modifier,
+    onChange: (GridSettings) -> Unit, onClose: () -> Unit,
+) {
     val palette = LocalPalette.current
-    val scope = rememberCoroutineScope()
-    val shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
-    val density = LocalDensity.current
-    val fullHeight = with(density) { (sheet.visibleHeight / maxOf(sheet.fraction.value, 0.01f)).toPx() }
-    val drag = rememberDraggableState { delta ->
-        scope.launch { sheet.fraction.snapTo((sheet.fraction.value - delta / fullHeight).coerceIn(0f, FULL)) }
-    }
-    Column(
-        Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(sheet.visibleHeight)
-            .shadow(12.dp, shape).background(palette.surface, shape)
+    var zoom by rememberSaveable { mutableFloatStateOf(1f) }
+    var showsControls by rememberSaveable { mutableStateOf(false) }
+
+    BoxWithConstraints(
+        modifier.background(palette.surface)
             .pointerInput(Unit) {} // 不讓觸控穿到底下的清單
-            .padding(horizontal = Gutter),
+            .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
     ) {
-        Row(
-            Modifier.fillMaxWidth().draggable(drag, Orientation.Vertical, onDragStopped = { velocity ->
-                if (sheet.settle(velocity / fullHeight)) onClose()
-            }),
-            Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
-        ) {
-            Text(stringResource(R.string.grid), Modifier.semantics { heading() }, style = ArtText.brush)
-            Text(stringResource(R.string.grid_hint), Modifier.weight(1f), style = ArtText.caption, color = palette.ink3)
-            IconAction(R.drawable.ic_close, stringResource(R.string.close_grid), onClick = onClose)
+        val isSideBySide = maxWidth >= 560.dp && maxHeight < 420.dp // 又寬又矮（手機橫放）
+        val controlsLimit = maxHeight * if (maxHeight < 420.dp) 0.42f else 0.5f // 小手機多留一點給紙張，設定可捲動
+        val paper = @Composable { paperModifier: Modifier ->
+            PaperCanvas(layout, glyphs, settings, zoom, { zoom = it }, paperModifier.clip(RoundedCornerShape(16.dp)))
         }
-        val overflow = glyphs.size - settings.capacity
-        if (overflow > 0) {
-            Text(stringResource(R.string.grid_overflow, overflow), Modifier.padding(bottom = 8.dp), style = ArtText.caption, color = palette.seal)
+        val controls = @Composable {
+            PanelTools(showsControls, { showsControls = !showsControls }, zoom) { zoom = it.coerceIn(ZOOM_RANGE) }
+            if (showsControls) GridControls(settings, Modifier.padding(top = 6.dp), onChange)
         }
-        if (sheet.isSideBySide) {
-            Row(Modifier.weight(1f).padding(bottom = 10.dp), Arrangement.spacedBy(16.dp)) {
-                PoemGrid(glyphs, settings, Modifier.weight(1f).fillMaxHeight())
-                GridControls(settings, Modifier.weight(1f).verticalScroll(rememberScrollState()), onChange)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                SegmentedChoice(PaperKind.entries, { it.label }, settings.paper, Modifier.weight(1f, fill = false).widthIn(max = 420.dp)) {
+                    onChange(settings.copy(paper = it))
+                    zoom = 1f
+                    showsControls = true
+                }
+                IconAction(R.drawable.ic_close, stringResource(R.string.close_grid), onClick = onClose)
             }
-        } else {
-            PoemGrid(glyphs, settings, Modifier.weight(1f).fillMaxWidth())
-            GridControls(settings, Modifier.padding(vertical = 10.dp), onChange)
+            val overflow = glyphs.size - layout.cells.size
+            if (overflow > 0) {
+                val message = if (settings.paper == PaperKind.GRID) R.string.grid_overflow else R.string.couplet_overflow
+                Text(stringResource(message, overflow), style = ArtText.caption, color = palette.seal)
+            }
+            if (isSideBySide) {
+                Row(Modifier.weight(1f), Arrangement.spacedBy(16.dp)) {
+                    paper(Modifier.weight(1f).fillMaxHeight())
+                    Column(Modifier.weight(0.8f).verticalScroll(rememberScrollState())) { controls() }
+                }
+            } else {
+                paper(Modifier.weight(1f).fillMaxWidth())
+                Column(Modifier.heightIn(max = controlsLimit).verticalScroll(rememberScrollState())) { controls() }
+            }
+        }
+    }
+}
+
+/** 展開設定與縮放。 */
+@Composable
+private fun PanelTools(showsControls: Boolean, onToggle: () -> Unit, zoom: Float, onZoom: (Float) -> Unit) {
+    val palette = LocalPalette.current
+    val color = if (showsControls) palette.seal else palette.ink2
+    LimitedFontScale {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.clip(CircleShape).background(if (showsControls) palette.surfaceSunken else palette.surface)
+                    .clickable(onClick = onToggle).heightIn(min = 44.dp).padding(horizontal = 14.dp),
+                Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+            ) {
+                Icon(painterResource(R.drawable.ic_tune), null, Modifier.size(20.dp), color)
+                Text(stringResource(R.string.grid_options), style = ArtText.link, color = color, maxLines = 1)
+            }
+            Spacer(Modifier.weight(1f))
+            IconAction(R.drawable.ic_minus, stringResource(R.string.zoom_out)) { onZoom(zoom * 0.8f) }
+            Text(
+                stringResource(R.string.zoom_fit),
+                Modifier.clip(CircleShape).clickable(zoom != 1f) { onZoom(1f) }.alpha(if (zoom == 1f) 0.4f else 1f).padding(8.dp, 12.dp),
+                style = ArtText.link, color = palette.ink2, maxLines = 1,
+            )
+            IconAction(R.drawable.ic_plus, stringResource(R.string.zoom_in)) { onZoom(zoom * 1.25f) }
+        }
+    }
+}
+
+/** 收合時的一條：看得到最近選的字與進度，點一下看整張。 */
+@Composable
+fun GridBar(paper: PaperKind, glyphs: List<Glyph?>, capacity: Int, modifier: Modifier, onOpen: () -> Unit) {
+    val palette = LocalPalette.current
+    val filled = glyphs.filterNotNull()
+    val label = stringResource(R.string.open_grid, paper.label)
+    Surface(
+        onOpen, modifier.widthIn(max = 480.dp).fillMaxWidth().semantics { contentDescription = label },
+        shape = CircleShape, color = palette.surface, shadowElevation = 6.dp,
+    ) {
+        LimitedFontScale {
+            Row(
+                Modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp).clearAndSetSemantics {},
+                Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
+            ) {
+                Icon(painterResource(R.drawable.ic_grid), null, Modifier.size(20.dp), palette.seal)
+                Text(paper.label, style = ArtText.brush, color = palette.ink, maxLines = 1)
+                // 最近幾個字；放得下幾個就顯示幾個
+                BoxWithConstraints(Modifier.weight(1f), Alignment.CenterEnd) {
+                    val count = (maxWidth / 40.dp).toInt()
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        for (glyph in filled.takeLast(count)) GlyphTile(glyph, Modifier.size(36.dp).clip(RoundedCornerShape(6.dp)))
+                    }
+                }
+                Text("${filled.size} / $capacity", style = ArtText.caption, color = palette.ink3, maxLines = 1)
+                Icon(painterResource(R.drawable.ic_expand), null, Modifier.size(20.dp), palette.seal)
+            }
         }
     }
 }

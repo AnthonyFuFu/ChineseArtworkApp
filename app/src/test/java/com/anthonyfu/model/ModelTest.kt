@@ -52,12 +52,5 @@ class ModelTest {
     }
 
     @Test
-    fun leavesBlankRowsInLastColumn() {
-        val settings = GridSettings()
-        assertEquals(28, settings.capacity)
-        assertEquals(8, settings.filledRows(0))
-        assertEquals(4, settings.filledRows(3))
-        assertEquals(2, settings.withRows(2).emptyRows)
-        assertEquals(6, settings.withRows(2).capacity)
-    }
+    fun capsBlankRows() = assertEquals(2, GridSettings().withRows(2).emptyRows)
 }

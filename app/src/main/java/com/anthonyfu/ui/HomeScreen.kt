@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
@@ -105,7 +106,9 @@ private fun BannerCarousel(banners: List<Banner>, articles: List<Article>, onOpe
         pager.animateScrollToPage((pager.settledPage + 1) % banners.size)
     }
     // 矮螢幕上縮短橫幅，下方的消息才看得到
-    val height = (LocalConfiguration.current.screenHeightDp * 0.7f).dp.coerceIn(320.dp, 500.dp)
+    val base = (LocalConfiguration.current.screenHeightDp * 0.7f).dp.coerceIn(320.dp, 500.dp)
+    // 系統字級放大時跟著加高，文字才不會被切掉
+    val height = base * (1 + (LocalDensity.current.fontScale - 1).coerceAtLeast(0f) * 0.75f)
     val palette = LocalPalette.current
     Box(Modifier.height(height).clip(CardShape).heroBackground(palette).border(1.dp, palette.heroEdge, CardShape)) {
         HorizontalPager(pager, Modifier.fillMaxSize()) { page ->

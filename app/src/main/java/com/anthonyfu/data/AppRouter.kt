@@ -34,7 +34,7 @@ class AppRouter {
 
     var isGridOpen by mutableStateOf(false)
 
-    /** 集字格面板上的調整，不會改到帳號設定的預設值；null 代表還沒調整過。 */
+    /** 集字格與春聯面板上的調整，不會改到帳號設定的預設值；null 代表還沒調整過。 */
     var adjustedGrid by mutableStateOf<GridSettings?>(null)
 
     /** 集字格面板正顯示在畫面上。 */

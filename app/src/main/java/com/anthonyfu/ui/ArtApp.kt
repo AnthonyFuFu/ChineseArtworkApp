@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.only
@@ -57,6 +57,7 @@ import com.anthonyfu.model.SitePage
 import com.anthonyfu.ui.components.Avatar
 import com.anthonyfu.ui.components.Gutter
 import com.anthonyfu.ui.components.IconAction
+import com.anthonyfu.ui.components.LimitedFontScale
 import com.anthonyfu.ui.components.SealMark
 import com.anthonyfu.ui.dictionary.DictionaryScreen
 import com.anthonyfu.ui.theme.ArtText
@@ -112,7 +113,7 @@ fun ArtApp() {
 @Composable
 private fun Page(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize().paperBackground(LocalPalette.current).windowInsetsPadding(WindowInsets.safeDrawing)) {
-        Row(Modifier.height(56.dp).padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.heightIn(min = 56.dp).padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconAction(R.drawable.ic_back, stringResource(R.string.back), onClick = onBack)
             Text(title, Modifier.padding(start = 4.dp), style = ArtText.brush)
         }
@@ -142,7 +143,7 @@ private fun MainScreen(
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding(),
     ) {
         Row(
-            Modifier.height(56.dp).padding(start = Gutter, end = 9.dp), // 頭像的觸控範圍比圖大 7dp，扣掉後右緣對齊 Gutter
+            Modifier.heightIn(min = 56.dp).padding(start = Gutter, end = 9.dp), // 頭像的觸控範圍比圖大 7dp，扣掉後右緣對齊 Gutter
             Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
         ) {
             SealMark(30.dp)
@@ -184,7 +185,7 @@ private fun TabBar() {
                 NavigationBarItem(
                     router.tab == tab, { router.tab = tab },
                     { Icon(painterResource(tab.icon), null) },
-                    label = { Text(stringResource(tab.label), fontSize = 12.sp) },
+                    label = { LimitedFontScale { Text(stringResource(tab.label), fontSize = 12.sp, maxLines = 1) } },
                     colors = NavigationBarItemDefaults.colors(
                         palette.seal, palette.seal, palette.seal.copy(alpha = 0.14f), palette.ink3, palette.ink3,
                     ),

@@ -35,6 +35,10 @@ object Pigment {
     val ink = Color(0xff1d1d1f)
     val slip = Color(0xfff7f3ea)
     val sheet = Color(0xfffbf8f1)
+
+    /** 春聯紅紙與灑金。 */
+    val festive = Color(0xffc9252b)
+    val goldLeaf = Color(0xfff6cf6b)
 }
 
 /** 整個 App 的色調。 */

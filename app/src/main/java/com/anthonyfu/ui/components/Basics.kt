@@ -158,9 +158,9 @@ fun SectionHead(eyebrow: String, title: String) {
 
 /** 工具頁的大標題。 */
 @Composable
-fun PageTitle(title: Int, description: Int, trailing: String? = null, endInset: Dp = 0.dp) {
+fun PageTitle(title: Int, description: Int, trailing: String? = null) {
     val palette = LocalPalette.current
-    Row(Modifier.padding(top = 12.dp, end = endInset, bottom = 12.dp), Arrangement.spacedBy(16.dp), Alignment.Bottom) {
+    Row(Modifier.padding(vertical = 12.dp), Arrangement.spacedBy(16.dp), Alignment.Bottom) {
         Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
             Text(stringResource(title), Modifier.semantics { heading() }, style = ArtText.title)
             Text(stringResource(description), style = ArtText.caption, color = palette.ink3)

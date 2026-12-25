@@ -42,13 +42,17 @@ import com.anthonyfu.ui.theme.fixedBrush
 import androidx.compose.ui.text.font.FontWeight
 
 /** 格內的輔助線。 */
-fun DrawScope.drawGuide(style: GuideStyle, color: Color, topLeft: Offset = Offset.Zero, area: Size = size) {
-    val fractions = if (style == GuideStyle.CROSS) listOf(1 / 2f) else listOf(1 / 3f, 2 / 3f)
+fun DrawScope.drawGuide(style: GuideStyle, color: Color, topLeft: Offset = Offset.Zero, area: Size = size, width: Float = 1.dp.toPx()) {
+    val fractions = when (style) {
+        GuideStyle.CROSS -> listOf(1 / 2f)
+        GuideStyle.NINE -> listOf(1 / 3f, 2 / 3f)
+        GuideStyle.NONE -> emptyList()
+    }
     for (fraction in fractions) {
         val x = topLeft.x + area.width * fraction
         val y = topLeft.y + area.height * fraction
-        drawLine(color, Offset(x, topLeft.y), Offset(x, topLeft.y + area.height), 1.dp.toPx())
-        drawLine(color, Offset(topLeft.x, y), Offset(topLeft.x + area.width, y), 1.dp.toPx())
+        drawLine(color, Offset(x, topLeft.y), Offset(x, topLeft.y + area.height), width)
+        drawLine(color, Offset(topLeft.x, y), Offset(topLeft.x + area.width, y), width)
     }
 }
 

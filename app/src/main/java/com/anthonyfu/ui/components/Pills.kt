@@ -14,15 +14,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,13 +53,22 @@ private fun Pill(text: String, isActive: Boolean, activeColor: Color, textColor:
     }
 }
 
+/** 橫向空間固定的地方，系統字級最多放大到 1.3 倍，字才不會超出外框。 */
+@Composable
+fun LimitedFontScale(content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f)), content)
+}
+
 /** 平均分滿整列的單選，例如 十字格／九宮格。 */
 @Composable
 fun <T> SegmentedChoice(options: List<T>, label: (T) -> String, selected: T, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
     val palette = LocalPalette.current
-    Row(modifier.fillMaxWidth().background(palette.surfaceSunken, CircleShape).padding(3.dp)) {
-        for (option in options) {
-            Pill(label(option), option == selected, palette.surface, palette.seal, false, 4.dp, Modifier.weight(1f)) { onSelect(option) }
+    LimitedFontScale {
+        Row(modifier.fillMaxWidth().background(palette.surfaceSunken, CircleShape).padding(3.dp)) {
+            for (option in options) {
+                Pill(label(option), option == selected, palette.surface, palette.seal, false, 4.dp, Modifier.weight(1f)) { onSelect(option) }
+            }
         }
     }
 }

@@ -1,10 +1,13 @@
 package com.anthonyfu
 
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -14,18 +17,23 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.anthonyfu.ui.components.Gutter
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
-/** 版面檢查：每一頁的標題都從同一條左緣開始，集字格展開後看得到格子。 */
+/** 版面檢查：每一頁的標題都從同一條左緣開始，集字格展開後看得到整張紙。 */
 class LayoutTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
 
-    /** 狀態由 App 持有，前一個測試可能讓集字格開著。 */
+    /** 狀態由 App 持有，前一個測試可能讓集字格開著或換了紙張。 */
     @Before
-    fun closeGrid() = rule.runOnUiThread { (rule.activity.application as App).state.router.isGridOpen = false }
+    fun resetGrid() = rule.runOnUiThread {
+        val router = (rule.activity.application as App).state.router
+        router.isGridOpen = false
+        router.adjustedGrid = null
+    }
 
     private fun openTab(name: String) = rule.onAllNodesWithText(name).onLast().performClick()
 
@@ -52,12 +60,37 @@ class LayoutTest {
         assertTitleStartsAtGutter("詩詞選字")
     }
 
-    @Test
-    fun gridStaysVisibleWhenPanelOpens() {
+    private fun openCharacters() {
         openTab("字典")
         rule.onAllNodesWithText("字典").onFirst().performClick()
+    }
+
+    private fun assertInside(node: SemanticsNodeInteraction) {
+        val screen = rule.onAllNodes(isRoot()).onFirst().getBoundsInRoot()
+        val box = node.getBoundsInRoot()
+        assertTrue("$box 超出 $screen", box.left >= 0.dp && box.top >= 0.dp && box.right <= screen.right && box.bottom <= screen.bottom)
+    }
+
+    @Test
+    fun paperStaysVisibleWithOptionsOpen() {
+        openCharacters()
         rule.onNodeWithContentDescription("展開集字格").performClick()
-        rule.waitForIdle()
-        rule.onNode(hasContentDescription("集字格，已填", substring = true)).assertHeightIsAtLeast(100.dp)
+        for (paper in listOf("春聯", "集字格")) {
+            rule.onNodeWithText(paper).performClick() // 切換紙張時會展開設定
+            val canvas = rule.onNode(hasContentDescription("$paper，已填", substring = true))
+            canvas.assertHeightIsAtLeast(100.dp)
+            assertInside(canvas)
+        }
+        rule.onNodeWithContentDescription("收合").performClick()
+        rule.onNodeWithContentDescription("展開集字格").assertExists()
+    }
+
+    /** 收合時和客服按鈕並排，兩者都不蓋住對方。 */
+    @Test
+    fun collapsedBarLeavesRoomForChat() {
+        openCharacters()
+        val bar = rule.onNodeWithContentDescription("展開集字格")
+        assertInside(bar)
+        assertTrue(bar.getBoundsInRoot().right <= rule.onNodeWithContentDescription("開啟客服對話").getBoundsInRoot().left)
     }
 }

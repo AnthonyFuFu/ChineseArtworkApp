@@ -14,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -33,6 +35,17 @@ class MainActivityTest {
     /** 等後端資料載入後出現。 */
     private fun waitForText(text: String) = rule.waitUntilAtLeastOneExists(hasText(text), 15_000)
 
+    /** 小螢幕或字級很大時，內容在畫面下方，往上滑才會出現。 */
+    private fun swipeToText(text: String) {
+        rule.waitUntil(15_000) { state.content.radicals.isReady }
+        repeat(5) {
+            if (rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isEmpty()) {
+                rule.onAllNodes(isPageList).onFirst().performTouchInput { swipeUp(startY = height * 0.8f, endY = height * 0.4f) }
+            }
+        }
+        waitForText(text)
+    }
+
     private fun type(hint: Int, text: String) =
         rule.onNode(hasSetTextAction() and hasContentDescription(rule.activity.getString(hint))).performTextReplacement(text)
 
@@ -43,9 +56,9 @@ class MainActivityTest {
     fun looksUpRadicalOfCharacter() {
         openDictionary()
         rule.onNodeWithText("部首").performClick()
-        waitForText("水部")
+        swipeToText("水部")
         type(R.string.lookup_hint, "林")
-        waitForText("木部")
+        swipeToText("木部")
         type(R.string.lookup_hint, "㐂")
         waitForText(rule.activity.getString(R.string.lookup_missed))
     }

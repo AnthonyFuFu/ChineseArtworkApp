@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -114,7 +114,7 @@ private fun PoetButton(poet: Poet, isActive: Boolean, onClick: () -> Unit) {
     val palette = LocalPalette.current
     val label = stringResource(R.string.poem_count, poet.name, poet.poems.size)
     Row(
-        Modifier.height(48.dp).clip(RoundedCornerShape(12.dp)).background(if (isActive) palette.seal else palette.surfaceSunken)
+        Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(if (isActive) palette.seal else palette.surfaceSunken)
             .clickable(onClick = onClick).semantics {
                 contentDescription = label
                 selected = isActive
