@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.anthonyfu.R
 import com.anthonyfu.model.ArtistPeriod
+import com.anthonyfu.model.SitePage
 import com.anthonyfu.ui.components.ArtistCard
 import com.anthonyfu.ui.components.CardGrid
 import com.anthonyfu.ui.components.FilterTabs
@@ -19,7 +20,7 @@ import com.anthonyfu.ui.theme.LocalApp
 
 /** 藝術家名錄，可依時期篩選。 */
 @Composable
-fun ArtistsScreen() {
+fun ArtistsScreen(onOpenPage: (SitePage) -> Unit) {
     val router = LocalApp.current.router
     val remote = LocalApp.current.content.artists
     val selected = router.artistPeriod
@@ -38,6 +39,6 @@ fun ArtistsScreen() {
         }
         loadState(remote)
         items(remote.items.filter { selected == null || it.period == selected }) { ArtistCard(it) }
-        fullWidth { SiteFooter() }
+        fullWidth { SiteFooter(onOpenPage) }
     }
 }

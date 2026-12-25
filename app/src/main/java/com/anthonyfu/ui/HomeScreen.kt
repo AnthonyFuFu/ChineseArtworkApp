@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import com.anthonyfu.R
 import com.anthonyfu.model.Article
 import com.anthonyfu.model.Banner
+import com.anthonyfu.model.SitePage
 import com.anthonyfu.ui.components.ArticleCard
 import com.anthonyfu.ui.components.CardGrid
 import com.anthonyfu.ui.components.CardShape
@@ -60,7 +61,7 @@ private const val BANNER_INTERVAL_MS = 7000L
 
 /** 首頁：輪播、最新消息、精選專題。 */
 @Composable
-fun HomeScreen(onOpen: (Article, ArticleCollection) -> Unit) {
+fun HomeScreen(onOpen: (Article, ArticleCollection) -> Unit, onOpenPage: (SitePage) -> Unit) {
     val content = LocalApp.current.content
     val articles = content.articles.items
     LoadOnEnter(content.banners, content.articles)
@@ -82,7 +83,7 @@ fun HomeScreen(onOpen: (Article, ArticleCollection) -> Unit) {
         }
         fullWidth { SectionHead("FEATURED", stringResource(R.string.featured)) }
         items(articles) { ArticleCard(it) { onOpen(it, ArticleCollection.FEATURED) } }
-        fullWidth { SiteFooter() }
+        fullWidth { SiteFooter(onOpenPage) }
     }
 }
 

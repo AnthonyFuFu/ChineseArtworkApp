@@ -53,6 +53,7 @@ import androidx.navigation.toRoute
 import com.anthonyfu.R
 import com.anthonyfu.data.AppTab
 import com.anthonyfu.model.Article
+import com.anthonyfu.model.SitePage
 import com.anthonyfu.ui.components.Avatar
 import com.anthonyfu.ui.components.Gutter
 import com.anthonyfu.ui.components.IconAction
@@ -71,12 +72,15 @@ private object MainRoute
 private data class ArticleRoute(val id: Int, val collection: ArticleCollection)
 
 @Serializable
+private data class SitePageRoute(val id: String)
+
+@Serializable
 private object SettingsRoute
 
 @Serializable
 private object ProfileRoute
 
-/** 整個 App：分頁主畫面，以及文章、帳號設定、個人資料三個可推入的頁面。 */
+/** 整個 App：分頁主畫面，以及文章、說明頁、帳號設定、個人資料等可推入的頁面。 */
 @Composable
 fun ArtApp() {
     val navigation = rememberNavController()
@@ -84,28 +88,33 @@ fun ArtApp() {
     val openArticle = { article: Article, collection: ArticleCollection -> navigation.navigate(ArticleRoute(article.id, collection)) }
     NavHost(navigation, MainRoute) {
         composable<MainRoute> {
-            MainScreen(openArticle, { navigation.navigate(ProfileRoute) }, { navigation.navigate(SettingsRoute) })
+            MainScreen(openArticle, { navigation.navigate(SitePageRoute(it.id)) }, { navigation.navigate(ProfileRoute) }, { navigation.navigate(SettingsRoute) })
         }
         composable<ArticleRoute> { entry ->
             val route = entry.toRoute<ArticleRoute>()
-            Page(route.collection.label, back) {
+            Page(stringResource(route.collection.label), back) {
                 ArticleScreen(route.id, route.collection) { openArticle(it, route.collection) }
             }
         }
-        composable<SettingsRoute> {
-            Page(R.string.account_settings, back) { SettingsScreen { navigation.navigate(ProfileRoute) } }
+        composable<SitePageRoute> { entry ->
+            val id = entry.toRoute<SitePageRoute>().id
+            val page = LocalApp.current.sitePages.first { it.id == id }
+            Page(page.title, back) { SitePageScreen(page) }
         }
-        composable<ProfileRoute> { Page(R.string.edit_profile, back) { ProfileScreen() } }
+        composable<SettingsRoute> {
+            Page(stringResource(R.string.account_settings), back) { SettingsScreen { navigation.navigate(ProfileRoute) } }
+        }
+        composable<ProfileRoute> { Page(stringResource(R.string.edit_profile), back) { ProfileScreen() } }
     }
 }
 
 /** 帶返回鍵與標題的頁面。 */
 @Composable
-private fun Page(title: Int, onBack: () -> Unit, content: @Composable () -> Unit) {
+private fun Page(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize().paperBackground(LocalPalette.current).windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(Modifier.height(56.dp).padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconAction(R.drawable.ic_back, stringResource(R.string.back), onClick = onBack)
-            Text(stringResource(title), Modifier.padding(start = 4.dp), style = ArtText.brush)
+            Text(title, Modifier.padding(start = 4.dp), style = ArtText.brush)
         }
         content()
     }
@@ -114,7 +123,12 @@ private fun Page(title: Int, onBack: () -> Unit, content: @Composable () -> Unit
 /** 主畫面：上方品牌與帳號選單、五個分頁、客服按鈕。 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MainScreen(onOpenArticle: (Article, ArticleCollection) -> Unit, onProfile: () -> Unit, onSettings: () -> Unit) {
+private fun MainScreen(
+    onOpenArticle: (Article, ArticleCollection) -> Unit,
+    onOpenPage: (SitePage) -> Unit,
+    onProfile: () -> Unit,
+    onSettings: () -> Unit,
+) {
     val palette = LocalPalette.current
     val router = LocalApp.current.router
     val focus = LocalFocusManager.current
@@ -139,9 +153,9 @@ private fun MainScreen(onOpenArticle: (Article, ArticleCollection) -> Unit, onPr
             // 切換回來時保留捲動位置與輸入的文字
             screens.SaveableStateProvider(router.tab) {
                 when (router.tab) {
-                    AppTab.HOME -> HomeScreen(onOpenArticle)
-                    AppTab.ARTISTS -> ArtistsScreen()
-                    AppTab.ARTWORKS -> ArtworksScreen()
+                    AppTab.HOME -> HomeScreen(onOpenArticle, onOpenPage)
+                    AppTab.ARTISTS -> ArtistsScreen(onOpenPage)
+                    AppTab.ARTWORKS -> ArtworksScreen(onOpenPage)
                     AppTab.DICTIONARY -> DictionaryScreen()
                     AppTab.SEARCH -> SearchScreen()
                 }

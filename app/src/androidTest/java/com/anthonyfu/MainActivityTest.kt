@@ -51,6 +51,18 @@ class MainActivityTest {
     }
 
     @Test
+    fun opensEverySitePageFromFooter() {
+        rule.onNodeWithText("首頁").performClick()
+        for (page in state.sitePages) {
+            rule.scrollPageTo(hasText("關於我們"))
+            rule.onNodeWithText(page.title).performSemanticsAction(SemanticsActions.OnClick)
+            waitForText(page.lead)
+            rule.onNodeWithContentDescription("返回").performClick()
+            waitForText("首頁")
+        }
+    }
+
+    @Test
     fun searchesArtists() {
         rule.onNodeWithText("搜尋").performClick()
         type(R.string.search_hint, "王羲之")

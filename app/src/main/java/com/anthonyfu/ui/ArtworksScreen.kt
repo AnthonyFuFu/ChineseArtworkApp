@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.anthonyfu.R
+import com.anthonyfu.model.SitePage
 import com.anthonyfu.ui.components.ArtworkCard
 import com.anthonyfu.ui.components.CardGrid
 import com.anthonyfu.ui.components.FilterTabs
@@ -18,7 +19,7 @@ import com.anthonyfu.ui.theme.LocalApp
 
 /** 藝術品收藏，可依分類篩選。 */
 @Composable
-fun ArtworksScreen() {
+fun ArtworksScreen(onOpenPage: (SitePage) -> Unit) {
     val router = LocalApp.current.router
     val content = LocalApp.current.content
     val selected = router.artworkCategory
@@ -37,6 +38,6 @@ fun ArtworksScreen() {
         }
         loadState(content.artworks)
         items(content.artworks.items.filter { selected == null || it.category == selected }) { ArtworkCard(it) }
-        fullWidth { SiteFooter() }
+        fullWidth { SiteFooter(onOpenPage) }
     }
 }

@@ -56,6 +56,7 @@ import com.anthonyfu.model.ArticleType
 import com.anthonyfu.model.Artist
 import com.anthonyfu.model.ArtistPeriod
 import com.anthonyfu.model.Artwork
+import com.anthonyfu.model.SitePage
 import com.anthonyfu.model.firstCharacter
 import com.anthonyfu.ui.theme.ArtText
 import com.anthonyfu.ui.theme.LocalApp
@@ -261,10 +262,11 @@ private fun BoxScope.TitleSlip(title: String) {
 // 頁尾
 
 @Composable
-fun SiteFooter() {
+fun SiteFooter(onOpenPage: (SitePage) -> Unit) {
     val palette = LocalPalette.current
     val router = LocalApp.current.router
     val content = LocalApp.current.content
+    val sitePages = LocalApp.current.sitePages
     LoadOnEnter(content.artworks)
     ArtCard(Modifier.fillMaxWidth().padding(top = 32.dp)) {
         Column(Modifier.padding(24.dp)) {
@@ -287,6 +289,12 @@ fun SiteFooter() {
                     }
                     FooterLink(stringResource(R.string.dictionary_link)) { router.showDictionary() }
                     FooterLink(stringResource(R.string.poetry_link)) { router.showDictionary(DictionarySection.POETRY) }
+                }
+            }
+            Text(stringResource(R.string.about_us), Modifier.padding(top = 24.dp), style = ArtText.link)
+            for (pair in sitePages.chunked(2)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    for (page in pair) Box(Modifier.weight(1f)) { FooterLink(page.title) { onOpenPage(page) } }
                 }
             }
             HorizontalDivider(Modifier.padding(vertical = 20.dp), color = palette.hairline)
