@@ -20,6 +20,8 @@ data class Palette(
     val heroTo: Color = Color(0xff14110f),
     val heroGlow1: Color = Color(0xffb8893b),
     val heroGlow2: Color = Color(0xffb4412e),
+    val heroEdge: Color = Color.Transparent,
+    val heroButton: Color = Color.White,
     val surface: Color = Color.White,
     val surfaceMuted: Color = Color(0xfff8f6f2),
     val surfaceSunken: Color = Color(0x0a000000),
@@ -90,14 +92,19 @@ enum class Tone(val label: String, val pigment: String, val palette: Palette) {
             heroGlow1 = Color(0xff266ca0), heroGlow2 = Color(0xff1f8068),
         ),
     ),
+
+    /** 墨黑底、象牙白文字，金色只用在線條、強調與光暈。 */
     DARK(
-        "暗色調", "夜墨",
+        "黑金色調", "墨金",
         Palette(
-            paper = Color(0xff111113), ink = Color(0xfff5f5f7), ink2 = Color(0xffc7c7cc), ink3 = Color(0xff8e8e93),
-            seal = Color(0xffec7a64), sealStrong = Color(0xffff8c75), onSeal = Color(0xff1a0b07),
-            danger = Color(0xffff8a80), glow2 = Color(0xffd9b26b), glow3 = Color(0xff6fbfa8),
-            surface = Color(0xff1c1c1e), surfaceMuted = Color(0xff232326), surfaceSunken = Color(0x0fffffff),
-            hairline = Color(0x14ffffff), hairlineStrong = Color(0x29ffffff), isDark = true,
+            paper = Color(0xff141315), ink = Color(0xfff3ecdd), ink2 = Color(0xffcfc6b4), ink3 = Color(0xff9b9281),
+            seal = Color(0xffc8ae78), sealStrong = Color(0xffe0c892), onSeal = Color(0xff1a1508),
+            danger = Color(0xfff0907f), glow2 = Color(0xffa68a52), glow3 = Color(0xff7a6334),
+            heroFrom = Color(0xff2a231a), heroTo = Color(0xff0d0c0e),
+            heroGlow1 = Color(0xffa88a52), heroGlow2 = Color(0xff68522c),
+            heroEdge = Color(0x66c8ae78), heroButton = Color(0xffc8ae78),
+            surface = Color(0xff1d1b1e), surfaceMuted = Color(0xff252226), surfaceSunken = Color(0x0ff3ecdd),
+            hairline = Color(0x2ec8ae78), hairlineStrong = Color(0x5cc8ae78), isDark = true,
         ),
     ),
 }

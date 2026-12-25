@@ -2,6 +2,7 @@ package com.anthonyfu.ui
 
 import android.animation.ValueAnimator
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -105,7 +106,8 @@ private fun BannerCarousel(banners: List<Banner>, articles: List<Article>, onOpe
     }
     // 矮螢幕上縮短橫幅，下方的消息才看得到
     val height = (LocalConfiguration.current.screenHeightDp * 0.7f).dp.coerceIn(320.dp, 500.dp)
-    Box(Modifier.height(height).clip(CardShape).heroBackground(LocalPalette.current)) {
+    val palette = LocalPalette.current
+    Box(Modifier.height(height).clip(CardShape).heroBackground(palette).border(1.dp, palette.heroEdge, CardShape)) {
         HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
             val banner = banners[page]
             BannerSlide(banner, articles.find { it.id == banner.newsId }, onOpen)
@@ -135,7 +137,7 @@ private fun BannerSlide(banner: Banner, article: Article?, onOpen: (Article) -> 
             if (article != null) {
                 Text(
                     stringResource(R.string.arrow, banner.buttonText ?: stringResource(R.string.learn_more)),
-                    Modifier.padding(top = 24.dp).clip(CircleShape).background(Color.White)
+                    Modifier.padding(top = 24.dp).clip(CircleShape).background(LocalPalette.current.heroButton)
                         .clickable { onOpen(article) }.padding(22.dp, 12.dp),
                     Pigment.ink, 16.sp, fontWeight = FontWeight.Bold, lineHeight = 24.sp,
                 )

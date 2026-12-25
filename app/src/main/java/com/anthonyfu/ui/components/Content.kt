@@ -95,7 +95,8 @@ fun HeroText(subtitle: String?, title: String, description: String?) {
 
 @Composable
 fun HeroPanel(subtitle: Int, title: Int, description: Int, glyph: Int) {
-    Box(Modifier.fillMaxWidth().heightIn(min = 360.dp).clip(CardShape).heroBackground(LocalPalette.current)) {
+    val palette = LocalPalette.current
+    Box(Modifier.fillMaxWidth().heightIn(min = 360.dp).clip(CardShape).heroBackground(palette).border(1.dp, palette.heroEdge, CardShape)) {
         Text(
             stringResource(glyph), Modifier.align(Alignment.CenterEnd).clearAndSetSemantics {},
             style = fixedBrush(230.dp, FontWeight.Black), color = Color.White.copy(alpha = 0.1f),
@@ -151,14 +152,15 @@ fun Tag(text: String, color: Color, onImage: Boolean, modifier: Modifier = Modif
 
 @Composable
 fun ArticleTag(type: ArticleType, onImage: Boolean, modifier: Modifier = Modifier) {
-    val isDark = LocalPalette.current.isDark
-    val color = when (type) {
-        ArticleType.EVENT -> if (isDark) 0xffffb34d else 0xffc56a00
-        ArticleType.NEWS -> if (isDark) 0xff5eaaff else 0xff0a66d6
-        ArticleType.EXHIBITION -> if (isDark) 0xffd49af5 else 0xff8e3fc0
-        ArticleType.UPDATE -> if (isDark) 0xff5fd97f else 0xff23863d
+    val palette = LocalPalette.current
+    val color = when { // 黑金色調只以文字區分類型，不另外加色
+        palette.isDark -> palette.sealStrong
+        type == ArticleType.EVENT -> Color(0xffc56a00)
+        type == ArticleType.NEWS -> Color(0xff0a66d6)
+        type == ArticleType.EXHIBITION -> Color(0xff8e3fc0)
+        else -> Color(0xff23863d)
     }
-    Tag(type.label, Color(color), onImage, modifier)
+    Tag(type.label, color, onImage, modifier)
 }
 
 @Composable
