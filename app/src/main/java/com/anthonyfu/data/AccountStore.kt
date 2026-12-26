@@ -115,6 +115,16 @@ class AccountStore(context: Context, private val scope: CoroutineScope) {
         post("verify/resend", Credentials(account.account, account.password))
     }
 
+    /** 忘記密碼：把驗證碼寄到註冊時的信箱。 */
+    suspend fun forgotPassword(email: String): String? = reasonOfFailure {
+        post("password/forgot", mapOf("email" to email))
+    }
+
+    /** 驗證碼正確就換成新密碼並登入。 */
+    suspend fun resetPassword(email: String, code: String, password: String): String? = reasonOfFailure {
+        open(post("password/reset", mapOf("email" to email, "code" to code, "password" to password)))
+    }
+
     suspend fun registerWithGoogle(ticket: String, form: Registration): String? = reasonOfFailure {
         val (account, password, name, gender, phone, _, birthday, address) = form
         open(post("google/register", GoogleRegistration(ticket, verifier(), account, password, name, gender, phone, birthday, address)))

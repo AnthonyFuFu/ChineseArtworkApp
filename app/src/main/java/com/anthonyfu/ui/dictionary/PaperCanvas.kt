@@ -94,12 +94,13 @@ data class SealImage(val place: SealPlace, val url: String)
 /** 把版面畫成一張紙：宣紙朱絲格，或紅紙灑金的春聯。雙指縮放、單指拖曳。 */
 @Composable
 fun PaperCanvas(
-    layout: PaperLayout, glyphs: List<Glyph?>, signature: List<Glyph?>, seals: List<SealImage>, settings: GridSettings,
+    layout: PaperLayout, glyphs: List<Glyph?>, signature: List<Glyph?>, signatureLengths: List<Int>, seals: List<SealImage>, settings: GridSettings,
     zoom: Float, onZoom: (Float) -> Unit, modifier: Modifier,
 ) {
     val palette = LocalPalette.current
     val measurer = rememberTextMeasurer()
-    val written = layout.cells.zip(glyphs) + layout.signature.zip(signature)
+    val written = layout.cells.zip(glyphs) +
+        layout.placeSignature(signatureLengths).zip(signature).mapNotNull { (cell, glyph) -> cell?.let { it to glyph } }
     val samples = written.mapNotNull { it.second }.distinct().associateWith { key(it.imageUrl) { glyphSample(it) } }
     val stamps = seals.map { (place, url) -> place.frame to key(url) { remoteBitmap(url) } }
     val flakes = remember(layout) { flakesPath(layout.sheets) }
@@ -182,7 +183,17 @@ fun PaperCanvas(
         }
 
         for ((frame, bitmap) in stamps) {
-            if (bitmap != null) drawSeal(bitmap, origin + Offset(frame.centerX, frame.centerY) * scale, frame.size * scale)
+            if (bitmap == null) continue
+            // 線遇到印章要斷開：先用紙的顏色蓋住印章四周的線
+            val fit = minOf(frame.width / bitmap.width, frame.height / bitmap.height)
+            val halfWidth = bitmap.width * fit / 2 + PaperLayout.SEAL_CLEARANCE
+            val halfHeight = bitmap.height * fit / 2 + PaperLayout.SEAL_CLEARANCE
+            val cleared = Rect(
+                frame.centerX - halfWidth, frame.centerY - halfHeight,
+                minOf(frame.centerX + halfWidth, layout.width), frame.centerY + halfHeight, // 不超出紙張
+            )
+            drawRect(Pigment.sheet, origin + cleared.topLeft * scale, cleared.size * scale)
+            drawSeal(bitmap, origin + Offset(frame.centerX, frame.centerY) * scale, frame.size * scale)
         }
 
         // 字寫在最上層

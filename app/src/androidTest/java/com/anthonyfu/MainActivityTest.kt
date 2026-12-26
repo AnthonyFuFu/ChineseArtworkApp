@@ -130,10 +130,12 @@ class MainActivityTest {
         rule.onNodeWithText("落款").performScrollTo().performClick()
         rule.onNodeWithText("二行").performScrollTo().performClick()
         rule.onNodeWithText("輸入落款的字", substring = true).performScrollTo().performClick()
-        type(R.string.signature_hint, "桂月")
+        type(R.string.signature_first_line, "桂")
+        type(R.string.signature_second_line, "月")
         rule.onNodeWithText("查字").performClick()
         rule.waitUntil(15_000) { state.signature.isReady }
         rule.scrollPageTo(hasText("落款 第 1 行 第 1 字"))
+        rule.scrollPageTo(hasText("落款 第 2 行 第 1 字"))
         rule.scrollPageTo(hasContentDescription("月 甲骨 1"))
         rule.runOnUiThread { state.signature.select(0, state.signature.glyphsOf("桂").first()) }
         rule.scrollPageTo(hasText("1 / 2 字已選"))
@@ -206,5 +208,21 @@ class MainActivityTest {
         rule.onNodeWithText(rule.activity.getString(R.string.activate)).performScrollTo().performClick()
         waitForText(rule.activity.getString(R.string.code_invalid))
         rule.runOnUiThread { state.account.pending = null }
+    }
+
+    /** 忘記密碼：信箱格式不對時留在原地提示，也能回到登入。 */
+    @Test
+    fun forgottenPasswordNeedsAnEmail() {
+        rule.runOnUiThread {
+            state.account.logOut()
+            state.account.isBackFromGoogle = true
+        }
+        rule.waitUntilAtLeastOneExists(hasText(rule.activity.getString(R.string.forgot_password_link)), 15_000) // 等後端回覆開放的方式
+        rule.onNodeWithText(rule.activity.getString(R.string.forgot_password_link)).performScrollTo().performClick()
+        waitForText(rule.activity.getString(R.string.forgot_password_description))
+        rule.onNodeWithText(rule.activity.getString(R.string.send_code)).performScrollTo().performClick()
+        waitForText(rule.activity.getString(R.string.email_invalid))
+        rule.onNodeWithText(rule.activity.getString(R.string.back_to_log_in)).performScrollTo().performClick()
+        waitForText(rule.activity.getString(R.string.log_in_description))
     }
 }

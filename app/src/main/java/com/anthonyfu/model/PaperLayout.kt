@@ -37,17 +37,21 @@ class PaperLayout private constructor(
     val blanks: List<Frame> = emptyList(),
     /** 無框的字與落款，每一行的中心虛線；寬度為 0。 */
     val centerLines: List<Frame> = emptyList(),
-    /** 落款的小字，順序即書寫順序；沒有開啟落款時為空清單。 */
-    val signature: List<PaperCell> = emptyList(),
+    /** 落款每一行的小字位置，順序即書寫順序；沒有開啟落款時為空清單。 */
+    val signature: List<List<PaperCell>> = emptyList(),
     /** 落款每一行的範圍，寬度為 0、位於中心。 */
     private val signatureLines: List<Frame> = emptyList(),
 ) {
+    /** 落款每個字的位置，依書寫順序；lengths 為每一行的字數，放不下的字為 null。 */
+    fun placeSignature(lengths: List<Int>): List<PaperCell?> =
+        lengths.flatMapIndexed { line, length -> List(length) { signature.getOrNull(line)?.getOrNull(it) } }
+
     /**
      * 印章的位置。引首章蓋在最右邊格線上、第 1 與第 2 格的交界，壓角章在倒數第 2 與第 3 格的交界；
      * 落款章與姓名章依序接在落款的字後面，相隔半方印章，這一行放不下就換到下一行。
-     * available 為有圖片的印章，signed 為落款的字數；放不下的印章不會出現在結果裡。
+     * available 為有圖片的印章，lengths 為落款每一行的字數；放不下的印章不會出現在結果裡。
      */
-    fun placeSeals(settings: GridSettings, available: Set<SealKind>, signed: Int): List<SealPlace> {
+    fun placeSeals(settings: GridSettings, available: Set<SealKind>, lengths: List<Int>): List<SealPlace> {
         if (settings.paper != PaperKind.GRID || !settings.stampsSeals) return emptyList()
         val places = mutableListOf<SealPlace>()
         val cellHeight = CELL * settings.ratio.height
@@ -58,8 +62,9 @@ class PaperLayout private constructor(
             places += SealPlace(kind, Frame(width - BORDER - SEAL / 2, center - TALL_SEAL / 2, SEAL, TALL_SEAL))
         }
 
-        if (signatureLines.isEmpty() || signed > signature.size) return places
-        val last = signature.getOrNull(signed - 1)?.frame
+        val signed = placeSignature(lengths)
+        if (signatureLines.isEmpty() || null in signed) return places
+        val last = signed.lastOrNull()?.frame
         var line = if (last == null) 0 else signatureLines.indexOfFirst { it.x == last.centerX }
         var y = if (last == null) signatureLines[0].y else last.bottom + SEAL_MARGIN
         for (kind in listOf(SealKind.STUDIO, SealKind.NAME)) {
@@ -101,6 +106,9 @@ class PaperLayout private constructor(
         /** 引首章與壓角章常是長方形，最高到寬度的 1.5 倍。 */
         private const val TALL_SEAL = SEAL * 1.5f
 
+        /** 印章四周不畫線的距離；印章寬以 1.2 公分計，約 0.3 公分，落款兩方章之間也剛好不留線。 */
+        const val SEAL_CLEARANCE = SEAL / 4
+
         /** 落款最後一個字到印章的距離。 */
         private const val SEAL_MARGIN = 5f
 
@@ -136,27 +144,28 @@ class PaperLayout private constructor(
                     blanks += Frame(x, BORDER + cellHeight * filled, CELL, cellHeight * (settings.rows - filled))
                 }
             }
-            val signature = mutableListOf<PaperCell>()
+            val signature = mutableListOf<List<PaperCell>>()
             val signatureLines = mutableListOf<Frame>()
             if (settings.signature) {
                 val blankHeight = cellHeight * settings.emptyRows
                 signatureLines += signatureLines(settings.signatureLines.count, Frame(BORDER, height - BORDER - blankHeight, CELL, blankHeight))
                 signatureLines.forEachIndexed { line, area ->
-                    val count = maxOf(0, (area.height / SMALL).toInt())
-                    signature += List(count) { index ->
+                    val count = (area.height / SMALL).toInt()
+                    signature += listOf(List(count) { index ->
                         val label = if (signatureLines.size == 1) "落款 第 ${index + 1} 字" else "落款 第 ${line + 1} 行 第 ${index + 1} 字"
                         PaperCell(Frame(area.x - SMALL / 2, area.y + SMALL * index, SMALL, SMALL), label)
-                    }
+                    })
                     if (settings.showsSignatureLine && count > 0) centerLines += Frame(area.x, area.y, 0f, SMALL * count)
                 }
             }
             return PaperLayout(width, height, listOf(PaperSheet(Frame(0f, 0f, width, height))), cells, blanks, centerLines, signature, signatureLines)
         }
 
-        /** 落款寫在空白行裡，由右至左；第二行的開頭比第一行低半個字。 */
+        /** 落款寫在空白行裡，由右至左；第二行的開頭比第一行低半個字，第一行則早一個字結束。 */
         private fun signatureLines(lines: Int, area: Frame) = List(lines) { line ->
             val top = SMALL / 2 * (line + 1)
-            Frame(area.centerX + LINE_PITCH * ((lines - 1) / 2f - line), area.y + top, 0f, area.height - top)
+            val height = maxOf(0f, area.height - top - if (line < lines - 1) SMALL else 0f)
+            Frame(area.centerX + LINE_PITCH * ((lines - 1) / 2f - line), area.y + top, 0f, height)
         }
 
         /** 並排的直幅，第一幅在最右邊。 */

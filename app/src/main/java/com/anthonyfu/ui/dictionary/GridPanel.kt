@@ -58,13 +58,13 @@ import com.anthonyfu.ui.theme.LocalPalette
 /** 集字格與春聯。平時只佔底部一條（GridBar），不擋住字形；點開才看整張。 */
 @Composable
 fun GridPanel(
-    layout: PaperLayout, glyphs: List<Glyph?>, signature: List<Glyph?>, settings: GridSettings, modifier: Modifier,
+    layout: PaperLayout, glyphs: List<Glyph?>, signature: List<Glyph?>, signatureLengths: List<Int>, settings: GridSettings, modifier: Modifier,
     onChange: (GridSettings) -> Unit, onSign: () -> Unit, onFindCouplet: () -> Unit, onAccount: () -> Unit, onClose: () -> Unit,
 ) {
     val palette = LocalPalette.current
     val member = LocalApp.current.account.member
     val available = SealKind.entries.filter { member?.seals?.get(it) != null }.toSet()
-    val places = layout.placeSeals(settings, available, if (settings.hasSignature) signature.size else 0)
+    val places = layout.placeSeals(settings, available, signatureLengths)
     val seals = places.mapNotNull { place -> ApiClient.imageUrl(member?.seals?.get(place.kind))?.let { SealImage(place, it) } }
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
     var showsControls by rememberSaveable { mutableStateOf(false) }
@@ -77,7 +77,7 @@ fun GridPanel(
         val isSideBySide = maxWidth >= 560.dp && maxHeight < 420.dp // 又寬又矮（手機橫放）
         val controlsLimit = maxHeight * if (maxHeight < 420.dp) 0.42f else 0.5f // 小手機多留一點給紙張，設定可捲動
         val paper = @Composable { paperModifier: Modifier ->
-            PaperCanvas(layout, glyphs, signature, seals, settings, zoom, { zoom = it }, paperModifier.clip(RoundedCornerShape(16.dp)))
+            PaperCanvas(layout, glyphs, signature, signatureLengths, seals, settings, zoom, { zoom = it }, paperModifier.clip(RoundedCornerShape(16.dp)))
         }
         val controls = @Composable {
             PanelTools(showsControls, { showsControls = !showsControls }, zoom) { zoom = it.coerceIn(ZOOM_RANGE) }
@@ -104,13 +104,17 @@ fun GridPanel(
                 val message = if (settings.paper == PaperKind.GRID) R.string.grid_overflow else R.string.couplet_overflow
                 Text(stringResource(message, overflow), style = ArtText.caption, color = palette.seal)
             }
-            val unsigned = signature.size - layout.signature.size
-            if (settings.hasSignature && unsigned > 0) {
-                val message = if (settings.signatureLines == SignatureLines.ONE) R.string.signature_overflow_one else R.string.signature_overflow
-                Text(stringResource(message, unsigned), style = ArtText.caption, color = palette.seal)
+            val unsigned = signatureLengths.mapIndexed { line, length -> length - layout.signature.getOrNull(line).orEmpty().size }
+            unsigned.forEachIndexed { line, count ->
+                val message = when {
+                    settings.signatureLines == SignatureLines.ONE -> R.string.signature_overflow_one
+                    line == 0 -> R.string.signature_overflow_first
+                    else -> R.string.signature_overflow_second
+                }
+                if (count > 0) Text(stringResource(message, count), style = ArtText.caption, color = palette.seal)
             }
             val hasRoom = setOf(SealKind.STUDIO, SealKind.NAME).intersect(available).all { kind -> places.any { it.kind == kind } }
-            if (settings.hasSignature && settings.stampsSeals && unsigned <= 0 && !hasRoom) {
+            if (settings.hasSignature && settings.stampsSeals && unsigned.all { it <= 0 } && !hasRoom) {
                 Text(stringResource(R.string.seal_overflow), style = ArtText.caption, color = palette.seal)
             }
             if (isSideBySide) {

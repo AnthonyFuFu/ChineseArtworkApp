@@ -52,6 +52,8 @@ import com.anthonyfu.data.CharacterStore
 import com.anthonyfu.data.DictionarySection
 import com.anthonyfu.model.Glyph
 import com.anthonyfu.model.PaperLayout
+import com.anthonyfu.model.SignatureLines
+import com.anthonyfu.model.SignatureText
 import com.anthonyfu.ui.components.ArrowText
 import com.anthonyfu.ui.components.ArtField
 import com.anthonyfu.ui.components.CardGrid
@@ -85,13 +87,14 @@ fun CharactersScreen(onAccount: () -> Unit) {
     val layout = remember(settings) { PaperLayout.of(settings) }
     val isSigning = settings.hasSignature && router.isSigning
     val store = if (isSigning) app.signature else app.characters
-    val positions = (if (isSigning) layout.signature else layout.cells).map { it.label }
+    val signatureLengths = SignatureText.lengths(app.signature.query, settings)
+    val positions = (if (isSigning) layout.placeSignature(signatureLengths) else layout.cells).map { it?.label }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val isWide = maxWidth >= 840.dp // 夠寬就停靠在右側，和字形並排
         val isCovered = router.isGridOpen && !isWide
         val panel = @Composable { modifier: Modifier ->
             GridPanel(
-                layout, app.characters.selections, app.signature.selections, settings, modifier,
+                layout, app.characters.selections, app.signature.selections, signatureLengths, settings, modifier,
                 onChange = {
                     if (it.signature && !settings.signature) router.isSigning = true // 剛開啟，接著就要輸入落款
                     router.adjustedGrid = it
@@ -110,13 +113,13 @@ fun CharactersScreen(onAccount: () -> Unit) {
         Row {
             Box(Modifier.weight(1f).then(if (isCovered) Modifier.clearAndSetSemantics {} else Modifier)) {
                 Column {
-                    SearchBar(store, isSigning, settings.hasSignature)
+                    SearchBar(store, isSigning, settings.hasSignature, if (isSigning) settings.signatureLines else SignatureLines.ONE)
                     key(store) { CharacterList(store, isSigning, positions, Modifier.weight(1f)) }
                 }
                 if (!router.isGridOpen) {
                     GridBar(
                         settings.paper, app.characters.selections + if (settings.hasSignature) app.signature.selections else emptyList(),
-                        layout.cells.size + layout.signature.size,
+                        layout.cells.size + layout.signature.sumOf { it.size },
                         Modifier.align(Alignment.BottomStart).padding(start = Gutter, end = Gutter + 66.dp, bottom = Gutter), // 右側是客服按鈕
                     ) {
                         focus.clearFocus()
@@ -131,20 +134,26 @@ fun CharactersScreen(onAccount: () -> Unit) {
 }
 
 @Composable
-private fun SearchBar(store: CharacterStore, isSigning: Boolean, hasSignature: Boolean) {
+private fun SearchBar(store: CharacterStore, isSigning: Boolean, hasSignature: Boolean, lines: SignatureLines) {
     val router = LocalApp.current.router
     val styles = LocalApp.current.content.scriptStyles
     val focus = LocalFocusManager.current
+    /** 每個輸入框的文字；落款有兩行時各有一個。 */
+    fun read(): List<String> {
+        if (!isSigning) return listOf(store.query)
+        val split = SignatureText.split(store.query)
+        return if (lines == SignatureLines.TWO) split else listOf(split.joinToString(""))
+    }
     // 按下「查字」才送出，輸入法選字途中不會一直換結果
-    var draft by rememberSaveable(store) { mutableStateOf(store.query) }
+    var drafts by rememberSaveable(store, lines) { mutableStateOf(read()) }
     // 部首、詩詞或春聯帶來新的文字時跟著更新
     var shownQuery by rememberSaveable(store) { mutableStateOf(store.query) }
     LaunchedEffect(store, store.query) {
-        if (shownQuery != store.query) draft = store.query
+        if (shownQuery != store.query) drafts = read()
         shownQuery = store.query
     }
     val search = {
-        store.search(draft)
+        store.search(if (isSigning) SignatureText.join(drafts) else drafts.first())
         focus.clearFocus()
     }
     LaunchedEffect(store.isReady) { styles.load() }
@@ -152,16 +161,27 @@ private fun SearchBar(store: CharacterStore, isSigning: Boolean, hasSignature: B
         if (hasSignature) {
             SegmentedChoice(listOf(false, true), { if (it) "落款" else "正文" }, isSigning, Modifier.widthIn(max = 420.dp)) { router.isSigning = it }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            ArtField(draft, { draft = it }, stringResource(if (isSigning) R.string.signature_hint else R.string.query_hint), Modifier.weight(1f), imeAction = ImeAction.Search, onSubmit = search)
-            SealButton(stringResource(R.string.look_up), onClick = search)
+        drafts.forEachIndexed { index, draft ->
+            val hint = when {
+                !isSigning -> R.string.query_hint
+                drafts.size == 1 -> R.string.signature_hint
+                index == 0 -> R.string.signature_first_line
+                else -> R.string.signature_second_line
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                ArtField(
+                    draft, { text -> drafts = drafts.mapIndexed { i, old -> if (i == index) text else old } }, stringResource(hint),
+                    Modifier.weight(1f), imeAction = ImeAction.Search, onSubmit = search,
+                )
+                if (index == drafts.lastIndex) SealButton(stringResource(R.string.look_up), onClick = search)
+            }
         }
         if (styles.isReady) SealPills(styles.items, { it }, { it in store.categories }, brush = true, onTap = store::toggle)
     }
 }
 
 @Composable
-private fun CharacterList(store: CharacterStore, isSigning: Boolean, positions: List<String>, modifier: Modifier) {
+private fun CharacterList(store: CharacterStore, isSigning: Boolean, positions: List<String?>, modifier: Modifier) {
     val router = LocalApp.current.router
     val state = rememberLazyGridState()
     // 換了文字就回到最上方；切換分頁回來時不動

@@ -64,43 +64,66 @@ private const val MIN_PASSWORD = 8
 private const val MAX_EMAIL = 50
 private const val MAX_ADDRESS = 100
 
-/** 尚未登入：登入、註冊，或註冊後輸入驗證碼。 */
+/** 尚未登入：登入、註冊、註冊後輸入驗證碼，或忘記密碼。 */
 @Composable
 fun GuestForms(scroll: ScrollState) {
     val store = LocalApp.current.account
     var isRegistering by rememberSaveable { mutableStateOf(false) }
+    var isForgetting by rememberSaveable { mutableStateOf(false) }
+    /** 重設密碼的驗證碼寄到的信箱；還沒寄時為 null。 */
+    var resetEmail by rememberSaveable { mutableStateOf<String?>(null) }
     val showsRegister = isRegistering || store.googleUser != null
     val toLogin = {
         isRegistering = false
+        isForgetting = false
+        resetEmail = null
         store.googleUser = null
         store.googleProblem = null
     }
     LaunchedEffect(Unit) { store.loadOptions() }
     // 換表單時從頭看起
-    var shown by rememberSaveable { mutableStateOf(false to false) }
-    val current = showsRegister to (store.pending != null)
+    val current = when {
+        store.pending != null -> "verify"
+        showsRegister -> "register"
+        resetEmail != null -> "reset"
+        isForgetting -> "forgot"
+        else -> "login"
+    }
+    var shown by rememberSaveable { mutableStateOf(current) }
     LaunchedEffect(current) {
         if (shown != current) scroll.scrollTo(0)
         shown = current
     }
-    BackHandler(store.pending != null || showsRegister) {
-        if (store.pending != null) store.pending = null else toLogin()
+    BackHandler(current != "login") {
+        when (current) {
+            "verify" -> store.pending = null
+            "reset" -> resetEmail = null
+            else -> toLogin()
+        }
     }
-    when {
-        store.pending != null -> {
+    when (current) {
+        "verify" -> {
             PageTitle(R.string.verify_email, R.string.verify_description)
             VerifyForm()
         }
-        showsRegister -> {
+        "register" -> {
             PageTitle(R.string.register, if (store.googleUser == null) R.string.register_description else R.string.register_google_description)
             RegisterForm(toLogin) {
                 isRegistering = true
                 store.googleUser = null
             }
         }
+        "reset" -> {
+            PageTitle(R.string.forgot_password, R.string.reset_password_description)
+            ResetForm(resetEmail.orEmpty()) { resetEmail = null }
+        }
+        "forgot" -> {
+            PageTitle(R.string.forgot_password, R.string.forgot_password_description)
+            ForgotForm(toLogin) { resetEmail = it }
+        }
         else -> {
             PageTitle(R.string.log_in, R.string.log_in_description)
-            LoginForm { isRegistering = true }
+            LoginForm({ isRegistering = true }) { isForgetting = true }
         }
     }
 }
@@ -113,7 +136,7 @@ private fun FormCard(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun LoginForm(onRegister: () -> Unit) {
+private fun LoginForm(onRegister: () -> Unit, onForgot: () -> Unit) {
     val store = LocalApp.current.account
     val focus = LocalFocusManager.current
     val scope = rememberCoroutineScope()
@@ -149,6 +172,9 @@ private fun LoginForm(onRegister: () -> Unit) {
         SealButton(stringResource(if (isBusy) R.string.logging_in else R.string.log_in), Modifier.fillMaxWidth(), onClick = ::submit)
         if (store.options?.google == true) GoogleButton()
         TextButton(onRegister) { Text(stringResource(R.string.no_account), color = LocalPalette.current.seal) }
+        if (store.options?.email == true) {
+            TextButton(onForgot) { Text(stringResource(R.string.forgot_password_link), color = LocalPalette.current.seal) }
+        }
     }
 }
 
@@ -274,6 +300,92 @@ private fun VerifyForm() {
         SealButton(stringResource(if (isBusy) R.string.processing else R.string.activate), Modifier.fillMaxWidth(), onClick = ::submit)
         TextButton({ run(resent) { store.resendCode() } }) { Text(stringResource(R.string.resend), color = palette.ink2) }
         TextButton({ store.pending = null }) { Text(stringResource(R.string.back), color = palette.ink2) }
+    }
+}
+
+/** 忘記密碼的第一步：輸入信箱，寄出驗證碼。 */
+@Composable
+private fun ForgotForm(onLogin: () -> Unit, onSent: (String) -> Unit) {
+    val store = LocalApp.current.account
+    val palette = LocalPalette.current
+    val scope = rememberCoroutineScope()
+    val invalid = stringResource(R.string.email_invalid)
+    var email by rememberSaveable { mutableStateOf("") }
+    var isBusy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+
+    fun submit() {
+        if (isBusy) return
+        val address = email.trim()
+        message = invalid.takeIf { emailError(address) != null }
+        if (message != null) return
+        isBusy = true
+        scope.launch {
+            message = store.forgotPassword(address)
+            isBusy = false
+            if (message == null) onSent(address)
+        }
+    }
+
+    FormCard {
+        Field(
+            R.string.email, email, null, type = KeyboardType.Email, content = ContentType.EmailAddress,
+            imeAction = ImeAction.Go, onSubmit = ::submit,
+        ) { email = it.take(MAX_EMAIL) }
+        message?.let { Problem(it) }
+        SealButton(stringResource(if (isBusy) R.string.processing else R.string.send_code), Modifier.fillMaxWidth(), onClick = ::submit)
+        Text(stringResource(R.string.forgot_password_artist), style = ArtText.caption, color = palette.ink3)
+        TextButton(onLogin) { Text(stringResource(R.string.back_to_log_in), color = palette.seal) }
+    }
+}
+
+/** 忘記密碼的第二步：驗證碼正確就換成新密碼並登入。 */
+@Composable
+private fun ResetForm(email: String, onChangeEmail: () -> Unit) {
+    val store = LocalApp.current.account
+    val palette = LocalPalette.current
+    val focus = LocalFocusManager.current
+    val scope = rememberCoroutineScope()
+    val resent = stringResource(R.string.resent)
+    var code by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") } // 不寫進系統保存的狀態
+    var again by remember { mutableStateOf("") }
+    var showsErrors by rememberSaveable { mutableStateOf(false) }
+    var isBusy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+
+    val codeError = R.string.code_invalid.takeIf { !CODE.matches(code.trim()) }
+    val passwordError = R.string.password_short.takeIf { password.length < MIN_PASSWORD }
+    val againError = R.string.password_differs.takeIf { again != password }
+
+    fun run(done: String? = null, work: suspend () -> String?) {
+        if (isBusy) return
+        focus.clearFocus()
+        isBusy = true
+        message = null
+        scope.launch {
+            message = work() ?: done
+            isBusy = false
+        }
+    }
+
+    fun submit() {
+        showsErrors = listOf(codeError, passwordError, againError).any { it != null }
+        if (showsErrors) message = null else run { store.resetPassword(email, code.trim(), password) }
+    }
+
+    FormCard {
+        Text(email, style = ArtText.link)
+        Field(R.string.code, code, null, codeError.takeIf { showsErrors }, KeyboardType.Number, ContentType.SmsOtpCode) { code = it }
+        Field(R.string.new_password, password, null, passwordError.takeIf { showsErrors }, KeyboardType.Password, ContentType.NewPassword) { password = it }
+        Field(
+            R.string.new_password_again, again, null, againError.takeIf { showsErrors }, KeyboardType.Password, ContentType.NewPassword,
+            imeAction = ImeAction.Go, onSubmit = ::submit,
+        ) { again = it }
+        message?.let { if (it == resent) Notice(it, palette.seal) else Problem(it) }
+        SealButton(stringResource(if (isBusy) R.string.processing else R.string.reset_password), Modifier.fillMaxWidth(), onClick = ::submit)
+        TextButton({ run(resent) { store.forgotPassword(email) } }) { Text(stringResource(R.string.resend), color = palette.ink2) }
+        TextButton(onChangeEmail) { Text(stringResource(R.string.change_email), color = palette.ink2) }
     }
 }
 
