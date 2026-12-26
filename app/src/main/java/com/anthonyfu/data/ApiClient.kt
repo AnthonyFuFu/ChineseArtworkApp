@@ -10,12 +10,12 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** 後端回應失敗；reason 是可以給使用者看的原因。 */
-class ApiException(val status: Int, val reason: String?) : IOException("HTTP $status")
+/** 後端回應失敗；reason 是可以給使用者看的原因。unverifiedEmail 是帳號密碼正確、但還沒驗證的信箱。 */
+class ApiException(val status: Int, val reason: String?, val unverifiedEmail: String? = null) : IOException("HTTP $status")
 
 /** 後端 ChineseArtwork 的 Web API。 */
 object ApiClient {
-    private const val BASE_URL = "https://chinese-artwork.anthonyfu.duckdns.org"
+    const val BASE_URL = "https://chinese-artwork.anthonyfu.duckdns.org"
     private const val TIMEOUT_MS = 15_000
     private const val BOUNDARY = "chinese-artwork-upload-7c1f0a"
 
@@ -68,7 +68,8 @@ object ApiClient {
             val status = connection.responseCode
             if (status !in 200..299) {
                 val problem = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
-                throw ApiException(status, runCatching { json.decodeFromString<Problem>(problem).message }.getOrNull())
+                val detail = runCatching { json.decodeFromString<Problem>(problem) }.getOrNull()
+                throw ApiException(status, detail?.message, detail?.email?.takeIf { detail.needsVerification })
             }
             connection.inputStream.bufferedReader().use { it.readText() }
         } finally {
@@ -77,7 +78,7 @@ object ApiClient {
     }
 
     @Serializable
-    private class Problem(val message: String? = null)
+    private class Problem(val message: String? = null, val needsVerification: Boolean = false, val email: String? = null)
 
     private fun formData(image: Upload): ByteArray {
         val (name, type) = if (image.isPng) "image.png" to "image/png" else "image.jpg" to "image/jpeg"

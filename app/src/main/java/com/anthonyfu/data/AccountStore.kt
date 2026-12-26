@@ -12,6 +12,29 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import java.io.IOException
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.Base64
+
+/** 註冊表單；除了地址都是必填。 */
+@Serializable
+data class Registration(
+    val account: String, val password: String, val name: String, val gender: String,
+    val phone: String, val email: String,
+    /** yyyy-MM-dd。 */
+    val birthday: String,
+    val address: String,
+)
+
+/** 已經註冊、還沒驗證信箱的帳號。 */
+data class PendingAccount(val account: String, val password: String, val email: String)
+
+/** Google 確認過、還沒註冊的人；ticket 要在註冊時交回後端。 */
+data class GoogleUser(val ticket: String, val email: String, val name: String)
+
+/** 目前開放的註冊方式。 */
+@Serializable
+data class AccountOptions(val email: Boolean = false, val google: Boolean = false)
 
 /** 要上傳的圖片。 */
 class Upload(val bytes: ByteArray, val isPng: Boolean)
@@ -28,6 +51,26 @@ class AccountStore(context: Context, private val scope: CoroutineScope) {
 
     /** 還在確認上次的登入是否有效。 */
     var isRestoring by mutableStateOf(token != null)
+        private set
+
+    /** 等著輸入驗證碼。 */
+    var pending by mutableStateOf<PendingAccount?>(null)
+
+    /** 等著填完註冊資料。 */
+    var googleUser by mutableStateOf<GoogleUser?>(null)
+
+    /** 正在確認 Google 帳號。 */
+    var isCheckingGoogle by mutableStateOf(false)
+        private set
+
+    /** 剛從 Google 回來，畫面要切到登入頁；切過去之後設回 false。 */
+    var isBackFromGoogle by mutableStateOf(false)
+
+    /** Google 登入沒有成功的原因。 */
+    var googleProblem by mutableStateOf<String?>(null)
+
+    /** 還沒問到時為 null。 */
+    var options by mutableStateOf<AccountOptions?>(null)
         private set
 
     init {
@@ -49,10 +92,83 @@ class AccountStore(context: Context, private val scope: CoroutineScope) {
     // 以下都回傳失敗的原因，成功時為 null
 
     suspend fun logIn(account: String, password: String): String? = reasonOfFailure {
-        val body = ApiClient.json.encodeToString(Credentials(account, password))
-        val session = ApiClient.json.decodeFromString<Session>(ApiClient.send("POST", "account/login", null, body))
+        try {
+            open(post("login", Credentials(account, password)))
+        } catch (e: ApiException) {
+            pending = PendingAccount(account, password, e.unverifiedEmail ?: throw e)
+        }
+    }
+
+    /** 成功後要輸入信箱收到的驗證碼。 */
+    suspend fun register(form: Registration): String? = reasonOfFailure {
+        post("register", form)
+        pending = PendingAccount(form.account, form.password, form.email)
+    }
+
+    suspend fun verify(code: String): String? = reasonOfFailure {
+        val account = pending ?: return@reasonOfFailure
+        open(post("verify", Verification(account.account, account.password, code)))
+    }
+
+    suspend fun resendCode(): String? = reasonOfFailure {
+        val account = pending ?: return@reasonOfFailure
+        post("verify/resend", Credentials(account.account, account.password))
+    }
+
+    suspend fun registerWithGoogle(ticket: String, form: Registration): String? = reasonOfFailure {
+        val (account, password, name, gender, phone, _, birthday, address) = form
+        open(post("google/register", GoogleRegistration(ticket, verifier(), account, password, name, gender, phone, birthday, address)))
+    }
+
+    /** 看看開放哪些註冊方式；連不上時維持原樣。 */
+    suspend fun loadOptions() {
+        reasonOfFailure { options = ApiClient.get("account/options") }
+    }
+
+    /** 要用瀏覽器打開的 Google 登入網址；verifier 留在這台裝置，別的 App 攔到回來的網址也不能用。 */
+    fun googleUrl(): String {
+        val encoder = Base64.getUrlEncoder().withoutPadding()
+        val verifier = encoder.encodeToString(ByteArray(32).also { SecureRandom().nextBytes(it) })
+        storage.edit { putString("verifier", verifier) } // 去瀏覽器時 App 可能被系統收掉
+        val challenge = encoder.encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
+        googleProblem = null
+        return "${ApiClient.BASE_URL}/api/account/google/start?client=app&challenge=$challenge"
+    }
+
+    /** 從 Google 回來：註冊過就登入，否則帶著姓名與信箱去填註冊表單。 */
+    fun returnFromGoogle(ticket: String?, error: String?) {
+        if (member != null) return
+        isBackFromGoogle = true
+        googleProblem = when {
+            ticket != null -> null
+            error == "cancelled" -> "已經取消 Google 登入"
+            else -> "Google 登入失敗，請再試一次"
+        }
+        if (ticket == null) return
+        isCheckingGoogle = true
+        scope.launch {
+            googleProblem = reasonOfFailure {
+                val result = post("google", GoogleTicket(ticket, verifier()))
+                val user = ApiClient.json.decodeFromString<GoogleResult>(result)
+                if (user.token != null) open(result) else googleUser = GoogleUser(ticket, user.email.orEmpty(), user.name.orEmpty())
+            }
+            isCheckingGoogle = false
+        }
+    }
+
+    private fun verifier() = storage.getString("verifier", null).orEmpty()
+
+    private suspend inline fun <reified T> post(path: String, body: T) =
+        ApiClient.send("POST", "account/$path", null, ApiClient.json.encodeToString(body))
+
+    /** 以後端回傳的 Token 登入。 */
+    private fun open(json: String) {
+        val session = ApiClient.json.decodeFromString<Session>(json)
         keep(session.token)
         member = session.profile
+        pending = null
+        googleUser = null
+        storage.edit { remove("verifier") }
     }
 
     suspend fun save(name: String, email: String) = send("PUT", "account", ApiClient.json.encodeToString(Profile(name, email)))
@@ -101,6 +217,21 @@ class AccountStore(context: Context, private val scope: CoroutineScope) {
 
     @Serializable
     private class Credentials(val account: String, val password: String)
+
+    @Serializable
+    private class Verification(val account: String, val password: String, val code: String)
+
+    @Serializable
+    private class GoogleTicket(val ticket: String, val verifier: String)
+
+    @Serializable
+    private class GoogleResult(val token: String? = null, val email: String? = null, val name: String? = null)
+
+    @Serializable
+    private class GoogleRegistration(
+        val ticket: String, val verifier: String, val account: String, val password: String, val name: String,
+        val gender: String, val phone: String, val birthday: String, val address: String,
+    )
 
     @Serializable
     private class Profile(val name: String, val email: String)

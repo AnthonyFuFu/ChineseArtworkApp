@@ -87,6 +87,13 @@ fun ArtApp() {
     val navigation = rememberNavController()
     val back: () -> Unit = { navigation.popBackStack() }
     val openArticle = { article: Article, collection: ArticleCollection -> navigation.navigate(ArticleRoute(article.id, collection)) }
+    val account = LocalApp.current.account
+    // 從 Google 回來時 App 可能是重新開啟的，要回到登入頁
+    LaunchedEffect(account.isBackFromGoogle) {
+        if (!account.isBackFromGoogle) return@LaunchedEffect
+        account.isBackFromGoogle = false
+        navigation.navigate(ProfileRoute) { launchSingleTop = true }
+    }
     NavHost(navigation, MainRoute) {
         composable<MainRoute> {
             MainScreen(openArticle, { navigation.navigate(SitePageRoute(it.id)) }, { navigation.navigate(ProfileRoute) }, { navigation.navigate(SettingsRoute) })
@@ -107,7 +114,7 @@ fun ArtApp() {
         }
         composable<ProfileRoute> {
             val isGuest = LocalApp.current.account.run { member == null && !isRestoring }
-            Page(stringResource(if (isGuest) R.string.log_in else R.string.profile_and_seals), back) { ProfileScreen() }
+            Page(stringResource(if (isGuest) R.string.log_in_or_register else R.string.profile_and_seals), back) { ProfileScreen() }
         }
     }
 }
@@ -212,7 +219,7 @@ private fun AccountMenu(onProfile: () -> Unit, onSettings: () -> Unit) {
         ) { Avatar(member, 34.dp) }
         DropdownMenu(isOpen, { isOpen = false }, containerColor = palette.surface) {
             Text(member?.email ?: stringResource(R.string.not_logged_in), Modifier.padding(12.dp, 8.dp), style = ArtText.caption, color = palette.ink3)
-            DropdownMenuItem({ Text(stringResource(if (member == null) R.string.log_in else R.string.profile_and_seals)) }, { isOpen = false; onProfile() })
+            DropdownMenuItem({ Text(stringResource(if (member == null) R.string.log_in_or_register else R.string.profile_and_seals)) }, { isOpen = false; onProfile() })
             DropdownMenuItem({ Text(stringResource(R.string.settings)) }, { isOpen = false; onSettings() })
             if (member != null) {
                 DropdownMenuItem({ Text(stringResource(R.string.log_out), color = palette.seal) }, { isOpen = false; account.logOut() })

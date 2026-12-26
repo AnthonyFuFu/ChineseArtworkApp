@@ -1,6 +1,7 @@
 package com.anthonyfu
 
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.os.Bundle
@@ -35,6 +36,7 @@ class MainActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         val state = (application as App).state
+        if (savedInstanceState == null) handleReturn(intent)
         setContent {
             val palette = state.preferences.tone.palette
             LaunchedEffect(palette) {
@@ -47,6 +49,19 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(LocalApp provides state) {
                 ArtTheme(palette) { ArtApp() }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleReturn(intent)
+    }
+
+    /** 從瀏覽器的 Google 登入回來。 */
+    private fun handleReturn(intent: Intent) {
+        val link = intent.data ?: return
+        if (link.host == "google" && link.isHierarchical) {
+            (application as App).state.account.returnFromGoogle(link.getQueryParameter("google"), link.getQueryParameter("google_error"))
         }
     }
 

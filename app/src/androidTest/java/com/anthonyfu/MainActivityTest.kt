@@ -17,6 +17,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import com.anthonyfu.data.GoogleUser
+import com.anthonyfu.data.PendingAccount
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -171,5 +173,38 @@ class MainActivityTest {
         waitForText(rule.activity.getString(R.string.log_in_description))
         rule.onAllNodesWithText("登入").onLast().performScrollTo().performClick()
         waitForText(rule.activity.getString(R.string.credentials_required))
+    }
+
+    /** 用 Google 註冊時姓名與信箱已經帶好；沒填完時指出缺哪些，不會送出。 */
+    @Test
+    fun registrationPointsOutMissingFields() {
+        rule.runOnUiThread {
+            state.account.logOut()
+            state.account.googleUser = GoogleUser("ticket", "google@example.com", "谷歌測試")
+            state.account.isBackFromGoogle = true
+        }
+        waitForText(rule.activity.getString(R.string.register_google_description))
+        rule.onNodeWithText("google@example.com").assertExists()
+        rule.onNodeWithText(rule.activity.getString(R.string.register_finish)).performScrollTo().performClick()
+        waitForText(rule.activity.getString(R.string.fields_invalid))
+        for (error in listOf(R.string.account_invalid, R.string.password_short, R.string.gender_required, R.string.birthday_invalid, R.string.phone_invalid)) {
+            rule.onNodeWithText(rule.activity.getString(error)).assertExists()
+        }
+        rule.onNodeWithText(rule.activity.getString(R.string.email_invalid)).assertDoesNotExist()
+        rule.runOnUiThread { state.account.googleUser = null }
+    }
+
+    /** 驗證碼不是六位數字時留在原地提示。 */
+    @Test
+    fun verificationNeedsSixDigits() {
+        rule.runOnUiThread {
+            state.account.logOut()
+            state.account.pending = PendingAccount("someone", "password", "someone@example.com")
+            state.account.isBackFromGoogle = true
+        }
+        waitForText("someone@example.com")
+        rule.onNodeWithText(rule.activity.getString(R.string.activate)).performScrollTo().performClick()
+        waitForText(rule.activity.getString(R.string.code_invalid))
+        rule.runOnUiThread { state.account.pending = null }
     }
 }
