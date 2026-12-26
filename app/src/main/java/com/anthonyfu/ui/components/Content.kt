@@ -291,6 +291,7 @@ fun SiteFooter(onOpenPage: (SitePage) -> Unit) {
                     }
                     FooterLink(stringResource(R.string.dictionary_link)) { router.showDictionary() }
                     FooterLink(stringResource(R.string.poetry_link)) { router.showDictionary(DictionarySection.POETRY) }
+                    FooterLink(stringResource(R.string.couplets)) { router.showDictionary(DictionarySection.COUPLETS) }
                 }
             }
             Text(stringResource(R.string.about_us), Modifier.padding(top = 24.dp), style = ArtText.link)

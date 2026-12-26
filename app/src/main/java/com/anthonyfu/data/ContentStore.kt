@@ -8,6 +8,7 @@ import com.anthonyfu.model.Article
 import com.anthonyfu.model.Artist
 import com.anthonyfu.model.Artwork
 import com.anthonyfu.model.Banner
+import com.anthonyfu.model.Couplet
 import com.anthonyfu.model.Dynasty
 import com.anthonyfu.model.Radical
 import kotlinx.coroutines.CoroutineScope
@@ -41,6 +42,9 @@ class ContentStore(scope: CoroutineScope) {
     val artists = Remote<Artist>(scope) { ApiClient.get("famousArtist") }
     val artworks = Remote<Artwork>(scope) { ApiClient.get("famousArtwork") }
     val dynasties = Remote<Dynasty>(scope) { ApiClient.get("poetry") }
+
+    /** 春聯、橫批與四字吉語。 */
+    val couplets = Remote<Couplet>(scope) { ApiClient.get("couplet") }
 
     /** 字典收錄的書體。 */
     val scriptStyles = Remote<String>(scope) { ApiClient.get("dictionary/styles") }

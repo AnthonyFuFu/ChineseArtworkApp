@@ -11,7 +11,7 @@ import com.anthonyfu.ui.components.Gutter
 import com.anthonyfu.ui.components.SegmentedChoice
 import com.anthonyfu.ui.theme.LocalApp
 
-/** 字典分頁：上方切換字典、部首、詩詞，各自保留捲動位置。 */
+/** 字典分頁：上方切換字典、部首、詩詞、春聯，各自保留捲動位置。 */
 @Composable
 fun DictionaryScreen() {
     val router = LocalApp.current.router
@@ -26,6 +26,7 @@ fun DictionaryScreen() {
                 DictionarySection.CHARACTERS -> CharactersScreen()
                 DictionarySection.RADICALS -> RadicalsScreen()
                 DictionarySection.POETRY -> PoetryScreen()
+                DictionarySection.COUPLETS -> CoupletScreen()
             }
         }
     }

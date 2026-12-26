@@ -1,6 +1,6 @@
 package com.anthonyfu.model
 
-/** 站內搜尋：以關鍵字找藝術家與作品，規則與網站、iOS App 相同。 */
+/** 站內搜尋：以關鍵字找藝術家、作品與春聯，規則與網站、iOS App 相同。 */
 class SiteSearch(text: String) {
     /** 以空白分隔的關鍵字，每個都要出現。 */
     private val terms = normalize(text).split(Regex("""[\s\u3000]+""")).filter { it.isNotEmpty() }
@@ -12,6 +12,11 @@ class SiteSearch(text: String) {
 
     fun artworks(artworks: List<Artwork>) =
         matches(artworks, { it.title }) { listOf(it.creator, it.era, it.categoryName, it.medium, it.collection) }
+
+    /** 上下聯、橫批或備註符合的春聯；type 為 null 時不限類別，沒有關鍵字則全部列出。 */
+    fun couplets(couplets: List<Couplet>, type: String?) = couplets.filter {
+        (type == null || it.type == type) && contains(listOfNotNull(it.upper, it.lower, it.banner, it.note).joinToString(" "))
+    }
 
     /** 名稱符合的排在前面。 */
     private fun <T> matches(items: List<T>, name: (T) -> String, details: (T) -> List<String?>): List<T> {

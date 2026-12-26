@@ -23,7 +23,7 @@ data class CharacterEntry(val character: String, val fonts: List<Font>) {
 
 /**
  * 正在查的字與每個字選定的字形。
- * 字典、部首與詩詞共用，切換時會保留。
+ * 字典、部首、詩詞與春聯共用，切換時會保留。
  */
 class CharacterStore(
     private val scope: CoroutineScope,

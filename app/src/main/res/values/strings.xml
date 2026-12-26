@@ -55,6 +55,7 @@
     <string name="query_description">在上方輸入一句話，或從這些例子開始</string>
     <string name="to_radicals">不會打的字，從部首找</string>
     <string name="to_poetry">想寫一首詩，從詩詞選</string>
+    <string name="to_couplets">想寫春聯，從現成的選</string>
     <string name="glyph_count">%d 種字形</string>
     <string name="no_glyph_filtered">沒有符合書體篩選的字形</string>
     <string name="no_glyph">字典還沒有收錄這個字</string>
@@ -99,6 +100,16 @@
     <string name="poetry_description">選朝代、選作者，點一首詩，整首的字就會帶到字典。</string>
     <string name="poem_count">%1$s，%2$d 首</string>
     <string name="take_to_dictionary">帶到查字 →</string>
+    <string name="couplets">春聯選字</string>
+    <string name="couplets_description">找一副春聯，點一下就帶進春聯紙，每個字再自己挑字形。</string>
+    <string name="couplet_search_hint">想寫的字，例如「春風」</string>
+    <string name="pair_banner">搭配橫批</string>
+    <string name="no_banner">不指定</string>
+    <string name="banner_is">橫批：%s</string>
+    <string name="couplet_count">%d 則</string>
+    <string name="couplets_not_found">沒有符合的春聯，換個字或類別試試。</string>
+    <string name="take_to_couplet">帶到春聯</string>
+    <string name="find_couplet">找現成的春聯</string>
     <string name="settings_description">變更會立即套用，並記在這台裝置。</string>
     <string name="tone">色調</string>
     <string name="tone_description">整個 App 的紙色、光暈與印色會一起更換。</string>

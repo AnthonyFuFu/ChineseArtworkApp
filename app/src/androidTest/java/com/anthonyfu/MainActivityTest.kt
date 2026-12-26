@@ -28,9 +28,12 @@ class MainActivityTest {
 
     private val state get() = (rule.activity.application as App).state
 
-    /** 狀態由 App 持有，前一個測試可能讓集字格開著。 */
+    /** 狀態由 App 持有，前一個測試可能讓集字格開著或換了紙張。 */
     @Before
-    fun closeGrid() = rule.runOnUiThread { state.router.isGridOpen = false }
+    fun resetGrid() = rule.runOnUiThread {
+        state.router.isGridOpen = false
+        state.router.adjustedGrid = null
+    }
 
     /** 等後端資料載入後出現。 */
     private fun waitForText(text: String) = rule.waitUntilAtLeastOneExists(hasText(text), 15_000)
@@ -82,6 +85,20 @@ class MainActivityTest {
         waitForText("後世尊為「書聖」，行書飄逸流暢，影響歷代書家至深。")
         type(R.string.search_hint, "查無此人")
         waitForText(rule.activity.getString(R.string.nothing_found))
+    }
+
+    @Test
+    fun bringsCoupletToMatchingPaper() {
+        openDictionary()
+        rule.onNodeWithText("春聯").performClick()
+        rule.waitUntil(15_000) { state.content.couplets.isReady }
+        type(R.string.couplet_search_hint, "天增歲月")
+        rule.scrollPageTo(hasText("天增歲月人增壽", substring = true))
+        rule.onNodeWithText("天增歲月人增壽", substring = true).performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitUntil(15_000) { state.characters.isReady }
+        rule.scrollPageTo(hasText("上聯 第 1 字"))
+        rule.onNodeWithContentDescription("展開春聯").performClick()
+        rule.waitUntilAtLeastOneExists(hasContentDescription("春聯，已填 0 個字"), 5_000)
     }
 
     @Test

@@ -42,6 +42,7 @@ import com.anthonyfu.model.Glyph
 import com.anthonyfu.model.GridSettings
 import com.anthonyfu.model.PaperKind
 import com.anthonyfu.model.PaperLayout
+import com.anthonyfu.ui.components.ArrowText
 import com.anthonyfu.ui.components.GlyphTile
 import com.anthonyfu.ui.components.GridControls
 import com.anthonyfu.ui.components.IconAction
@@ -54,7 +55,7 @@ import com.anthonyfu.ui.theme.LocalPalette
 @Composable
 fun GridPanel(
     layout: PaperLayout, glyphs: List<Glyph?>, settings: GridSettings, modifier: Modifier,
-    onChange: (GridSettings) -> Unit, onClose: () -> Unit,
+    onChange: (GridSettings) -> Unit, onFindCouplet: () -> Unit, onClose: () -> Unit,
 ) {
     val palette = LocalPalette.current
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
@@ -72,7 +73,10 @@ fun GridPanel(
         }
         val controls = @Composable {
             PanelTools(showsControls, { showsControls = !showsControls }, zoom) { zoom = it.coerceIn(ZOOM_RANGE) }
-            if (showsControls) GridControls(settings, Modifier.padding(top = 6.dp), onChange)
+            if (showsControls) {
+                GridControls(settings, Modifier.padding(top = 6.dp), onChange)
+                if (settings.paper == PaperKind.COUPLET) ArrowText(stringResource(R.string.find_couplet), onClick = onFindCouplet)
+            }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {

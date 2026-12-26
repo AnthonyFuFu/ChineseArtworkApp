@@ -84,7 +84,14 @@ fun CharactersScreen() {
         val isWide = maxWidth >= 840.dp // 夠寬就停靠在右側，和字形並排
         val isCovered = router.isGridOpen && !isWide
         val panel = @Composable { modifier: Modifier ->
-            GridPanel(layout, store.selections, settings, modifier, { router.adjustedGrid = it }) { router.isGridOpen = false }
+            GridPanel(
+                layout, store.selections, settings, modifier,
+                onChange = { router.adjustedGrid = it },
+                onFindCouplet = {
+                    router.isGridOpen = false
+                    router.section = DictionarySection.COUPLETS
+                },
+            ) { router.isGridOpen = false }
         }
         Row {
             Box(Modifier.weight(1f).then(if (isCovered) Modifier.clearAndSetSemantics {} else Modifier)) {
@@ -115,7 +122,7 @@ private fun SearchBar() {
     val focus = LocalFocusManager.current
     // 按下「查字」才送出，輸入法選字途中不會一直換結果
     var draft by rememberSaveable { mutableStateOf(store.query) }
-    // 部首或詩詞帶來新的文字時跟著更新
+    // 部首、詩詞或春聯帶來新的文字時跟著更新
     var shownQuery by rememberSaveable { mutableStateOf(store.query) }
     LaunchedEffect(store.query) {
         if (shownQuery != store.query) draft = store.query
@@ -160,6 +167,7 @@ private fun CharacterList(positions: List<String>, modifier: Modifier) {
                 Prompt(title, R.string.query_description, EXAMPLES, store::search) {
                     ArrowText(stringResource(R.string.to_radicals)) { router.section = DictionarySection.RADICALS }
                     ArrowText(stringResource(R.string.to_poetry)) { router.section = DictionarySection.POETRY }
+                    ArrowText(stringResource(R.string.to_couplets)) { router.section = DictionarySection.COUPLETS }
                 }
             }
             !store.isReady -> fullWidth { LoadMessage(store.hasFailed, store::loadGlyphs) }

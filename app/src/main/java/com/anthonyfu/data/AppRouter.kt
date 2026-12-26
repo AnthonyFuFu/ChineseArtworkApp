@@ -16,8 +16,8 @@ enum class AppTab(val label: Int, val icon: Int) {
     SEARCH(R.string.tab_search, R.drawable.ic_search),
 }
 
-/** 字典分頁裡的三個工具。 */
-enum class DictionarySection(val label: String) { CHARACTERS("字典"), RADICALS("部首"), POETRY("詩詞") }
+/** 字典分頁裡的四個工具。 */
+enum class DictionarySection(val label: String) { CHARACTERS("字典"), RADICALS("部首"), POETRY("詩詞"), COUPLETS("春聯") }
 
 /** 目前的分頁，以及各分頁選到的項目；頁尾與捷徑會跨分頁切換。 */
 class AppRouter {

@@ -58,6 +58,8 @@ class LayoutTest {
         assertTitleStartsAtGutter("部首檢字")
         rule.onNodeWithText("詩詞").performClick()
         assertTitleStartsAtGutter("詩詞選字")
+        rule.onNodeWithText("春聯").performClick()
+        assertTitleStartsAtGutter("春聯選字")
     }
 
     private fun openCharacters() {
@@ -76,7 +78,7 @@ class LayoutTest {
         openCharacters()
         rule.onNodeWithContentDescription("展開集字格").performClick()
         for (paper in listOf("春聯", "集字格")) {
-            rule.onNodeWithText(paper).performClick() // 切換紙張時會展開設定
+            rule.onAllNodesWithText(paper).onLast().performClick() // 上方切換列也有「春聯」；切換紙張時會展開設定
             val canvas = rule.onNode(hasContentDescription("$paper，已填", substring = true))
             canvas.assertHeightIsAtLeast(100.dp)
             assertInside(canvas)
