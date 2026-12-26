@@ -49,9 +49,12 @@ import com.anthonyfu.model.GuideStyle
 import com.anthonyfu.model.PaperKind
 import com.anthonyfu.model.PaperLayout
 import com.anthonyfu.model.PaperSheet
+import com.anthonyfu.model.SealPlace
 import com.anthonyfu.ui.components.drawGlyph
 import com.anthonyfu.ui.components.drawGuide
+import com.anthonyfu.ui.components.drawSeal
 import com.anthonyfu.ui.components.glyphSample
+import com.anthonyfu.ui.components.remoteBitmap
 import com.anthonyfu.ui.theme.BrushFont
 import com.anthonyfu.ui.theme.LocalPalette
 import com.anthonyfu.ui.theme.Pigment
@@ -85,15 +88,20 @@ private class PaperMetrics(density: Density, layout: PaperLayout, zoom: Float, p
     }
 }
 
+/** 蓋在紙上的一方印章與圖片網址。 */
+data class SealImage(val place: SealPlace, val url: String)
+
 /** 把版面畫成一張紙：宣紙朱絲格，或紅紙灑金的春聯。雙指縮放、單指拖曳。 */
 @Composable
 fun PaperCanvas(
-    layout: PaperLayout, glyphs: List<Glyph?>, settings: GridSettings, zoom: Float, onZoom: (Float) -> Unit, modifier: Modifier,
+    layout: PaperLayout, glyphs: List<Glyph?>, signature: List<Glyph?>, seals: List<SealImage>, settings: GridSettings,
+    zoom: Float, onZoom: (Float) -> Unit, modifier: Modifier,
 ) {
     val palette = LocalPalette.current
     val measurer = rememberTextMeasurer()
-    val written = glyphs.take(layout.cells.size)
-    val samples = written.filterNotNull().distinct().associateWith { key(it.imageUrl) { glyphSample(it) } }
+    val written = layout.cells.zip(glyphs) + layout.signature.zip(signature)
+    val samples = written.mapNotNull { it.second }.distinct().associateWith { key(it.imageUrl) { glyphSample(it) } }
+    val stamps = seals.map { (place, url) -> place.frame to key(url) { remoteBitmap(url) } }
     val flakes = remember(layout) { flakesPath(layout.sheets) }
 
     var scrollX by rememberSaveable { mutableFloatStateOf(0f) }
@@ -103,7 +111,7 @@ fun PaperCanvas(
     val zoomTo by rememberUpdatedState(onZoom)
     val scope = rememberCoroutineScope()
     val fling = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
-    val label = stringResource(R.string.grid_filled, settings.paper.label, written.count { it != null })
+    val label = stringResource(R.string.grid_filled, settings.paper.label, written.count { it.second != null })
 
     Canvas(
         modifier.clipToBounds().background(palette.surfaceSunken).semantics { contentDescription = label }
@@ -173,9 +181,14 @@ fun PaperCanvas(
             }
         }
 
+        for ((frame, bitmap) in stamps) {
+            if (bitmap != null) drawSeal(bitmap, origin + Offset(frame.centerX, frame.centerY) * scale, frame.size * scale)
+        }
+
         // 字寫在最上層
-        layout.cells.zip(written) { (frame), glyph ->
-            val sample = samples[glyph] ?: return@zip
+        for ((cell, glyph) in written) {
+            val frame = cell.frame
+            val sample = samples[glyph] ?: continue
             drawGlyph(sample, origin + Offset(frame.centerX, frame.centerY) * scale, frame.width * 0.9f * scale, measurer)
         }
     }

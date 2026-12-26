@@ -11,9 +11,9 @@ import com.anthonyfu.ui.components.Gutter
 import com.anthonyfu.ui.components.SegmentedChoice
 import com.anthonyfu.ui.theme.LocalApp
 
-/** 字典分頁：上方切換字典、部首、詩詞、春聯，各自保留捲動位置。 */
+/** 字典分頁：上方切換字典、部首、詩詞、春聯、雅稱，各自保留捲動位置。 */
 @Composable
-fun DictionaryScreen() {
+fun DictionaryScreen(onAccount: () -> Unit) {
     val router = LocalApp.current.router
     val screens = rememberSaveableStateHolder()
     Column {
@@ -23,10 +23,11 @@ fun DictionaryScreen() {
         ) { router.section = it }
         screens.SaveableStateProvider(router.section) {
             when (router.section) {
-                DictionarySection.CHARACTERS -> CharactersScreen()
+                DictionarySection.CHARACTERS -> CharactersScreen(onAccount)
                 DictionarySection.RADICALS -> RadicalsScreen()
                 DictionarySection.POETRY -> PoetryScreen()
                 DictionarySection.COUPLETS -> CoupletScreen()
+                DictionarySection.ALIASES -> AliasScreen()
             }
         }
     }

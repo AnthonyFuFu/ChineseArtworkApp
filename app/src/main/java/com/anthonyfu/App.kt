@@ -1,6 +1,7 @@
 package com.anthonyfu
 
 import android.app.Application
+import com.anthonyfu.data.AccountStore
 import com.anthonyfu.data.ApiClient
 import com.anthonyfu.data.AppRouter
 import com.anthonyfu.data.CharacterStore
@@ -16,7 +17,11 @@ class AppState(app: Application) {
 
     val content = ContentStore(scope)
     val characters = CharacterStore(scope)
+
+    /** 落款的文字與字形，和正文分開。 */
+    val signature = CharacterStore(scope)
     val preferences = Preferences(app)
+    val account = AccountStore(app, scope)
     val chat = ChatStore(scope)
     val router = AppRouter()
     val sitePages: List<SitePage> =

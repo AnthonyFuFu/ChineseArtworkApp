@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -29,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -46,6 +48,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.anthonyfu.R
+import com.anthonyfu.data.CharacterStore
 import com.anthonyfu.data.DictionarySection
 import com.anthonyfu.model.Glyph
 import com.anthonyfu.model.PaperLayout
@@ -60,6 +63,7 @@ import com.anthonyfu.ui.components.PageTitle
 import com.anthonyfu.ui.components.Prompt
 import com.anthonyfu.ui.components.SealButton
 import com.anthonyfu.ui.components.SealPills
+import com.anthonyfu.ui.components.SegmentedChoice
 import com.anthonyfu.ui.components.ToolBar
 import com.anthonyfu.ui.components.fullWidth
 import com.anthonyfu.ui.theme.ArtText
@@ -71,37 +75,48 @@ private val EXAMPLES = listOf("永字八法", "天地玄黃", "上善若水")
 
 /** 書法字典：輸入一句話，為每個字挑字形，排進集字格或春聯。 */
 @Composable
-fun CharactersScreen() {
+fun CharactersScreen(onAccount: () -> Unit) {
     val app = LocalApp.current
-    val store = app.characters
     val router = app.router
     val focus = LocalFocusManager.current
     BackHandler(router.isGridShowing) { router.isGridOpen = false }
 
     val settings = router.adjustedGrid ?: app.preferences.gridDefaults
     val layout = remember(settings) { PaperLayout.of(settings) }
+    val isSigning = settings.hasSignature && router.isSigning
+    val store = if (isSigning) app.signature else app.characters
+    val positions = (if (isSigning) layout.signature else layout.cells).map { it.label }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val isWide = maxWidth >= 840.dp // 夠寬就停靠在右側，和字形並排
         val isCovered = router.isGridOpen && !isWide
         val panel = @Composable { modifier: Modifier ->
             GridPanel(
-                layout, store.selections, settings, modifier,
-                onChange = { router.adjustedGrid = it },
+                layout, app.characters.selections, app.signature.selections, settings, modifier,
+                onChange = {
+                    if (it.signature && !settings.signature) router.isSigning = true // 剛開啟，接著就要輸入落款
+                    router.adjustedGrid = it
+                },
+                onSign = {
+                    router.isSigning = true
+                    if (!isWide) router.isGridOpen = false
+                },
                 onFindCouplet = {
                     router.isGridOpen = false
                     router.section = DictionarySection.COUPLETS
                 },
+                onAccount = onAccount,
             ) { router.isGridOpen = false }
         }
         Row {
             Box(Modifier.weight(1f).then(if (isCovered) Modifier.clearAndSetSemantics {} else Modifier)) {
                 Column {
-                    SearchBar()
-                    CharacterList(layout.cells.map { it.label }, Modifier.weight(1f))
+                    SearchBar(store, isSigning, settings.hasSignature)
+                    key(store) { CharacterList(store, isSigning, positions, Modifier.weight(1f)) }
                 }
                 if (!router.isGridOpen) {
                     GridBar(
-                        settings.paper, store.selections, layout.cells.size,
+                        settings.paper, app.characters.selections + if (settings.hasSignature) app.signature.selections else emptyList(),
+                        layout.cells.size + layout.signature.size,
                         Modifier.align(Alignment.BottomStart).padding(start = Gutter, end = Gutter + 66.dp, bottom = Gutter), // 右側是客服按鈕
                     ) {
                         focus.clearFocus()
@@ -116,15 +131,15 @@ fun CharactersScreen() {
 }
 
 @Composable
-private fun SearchBar() {
-    val store = LocalApp.current.characters
+private fun SearchBar(store: CharacterStore, isSigning: Boolean, hasSignature: Boolean) {
+    val router = LocalApp.current.router
     val styles = LocalApp.current.content.scriptStyles
     val focus = LocalFocusManager.current
     // 按下「查字」才送出，輸入法選字途中不會一直換結果
-    var draft by rememberSaveable { mutableStateOf(store.query) }
+    var draft by rememberSaveable(store) { mutableStateOf(store.query) }
     // 部首、詩詞或春聯帶來新的文字時跟著更新
-    var shownQuery by rememberSaveable { mutableStateOf(store.query) }
-    LaunchedEffect(store.query) {
+    var shownQuery by rememberSaveable(store) { mutableStateOf(store.query) }
+    LaunchedEffect(store, store.query) {
         if (shownQuery != store.query) draft = store.query
         shownQuery = store.query
     }
@@ -134,8 +149,11 @@ private fun SearchBar() {
     }
     LaunchedEffect(store.isReady) { styles.load() }
     ToolBar {
+        if (hasSignature) {
+            SegmentedChoice(listOf(false, true), { if (it) "落款" else "正文" }, isSigning, Modifier.widthIn(max = 420.dp)) { router.isSigning = it }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            ArtField(draft, { draft = it }, stringResource(R.string.query_hint), Modifier.weight(1f), imeAction = ImeAction.Search, onSubmit = search)
+            ArtField(draft, { draft = it }, stringResource(if (isSigning) R.string.signature_hint else R.string.query_hint), Modifier.weight(1f), imeAction = ImeAction.Search, onSubmit = search)
             SealButton(stringResource(R.string.look_up), onClick = search)
         }
         if (styles.isReady) SealPills(styles.items, { it }, { it in store.categories }, brush = true, onTap = store::toggle)
@@ -143,8 +161,7 @@ private fun SearchBar() {
 }
 
 @Composable
-private fun CharacterList(positions: List<String>, modifier: Modifier) {
-    val store = LocalApp.current.characters
+private fun CharacterList(store: CharacterStore, isSigning: Boolean, positions: List<String>, modifier: Modifier) {
     val router = LocalApp.current.router
     val state = rememberLazyGridState()
     // 換了文字就回到最上方；切換分頁回來時不動
@@ -162,6 +179,11 @@ private fun CharacterList(positions: List<String>, modifier: Modifier) {
             )
         }
         when {
+            isSigning && store.query.isEmpty() -> fullWidth {
+                Prompt(stringResource(R.string.signature_empty), R.string.signature_description, emptyList(), store::search) {
+                    ArrowText(stringResource(R.string.to_aliases)) { router.section = DictionarySection.ALIASES }
+                }
+            }
             store.characters.isEmpty() -> fullWidth {
                 val title = if (store.query.isEmpty()) stringResource(R.string.query_empty) else stringResource(R.string.query_no_han, store.query)
                 Prompt(title, R.string.query_description, EXAMPLES, store::search) {
@@ -175,15 +197,14 @@ private fun CharacterList(positions: List<String>, modifier: Modifier) {
                 store.characters,
                 key = { index, character -> "$index-$character" },
                 span = { _, _ -> GridItemSpan(maxLineSpan) },
-            ) { index, character -> CharacterRow(index, character, positions.getOrNull(index)) }
+            ) { index, character -> CharacterRow(store, index, character, positions.getOrNull(index)) }
         }
     }
 }
 
 @Composable
-private fun CharacterRow(index: Int, character: String, position: String?) {
+private fun CharacterRow(store: CharacterStore, index: Int, character: String, position: String?) {
     val palette = LocalPalette.current
-    val store = LocalApp.current.characters
     val glyphs = store.glyphsOf(character)
     val selected = store.selections.getOrNull(index)
     Column(

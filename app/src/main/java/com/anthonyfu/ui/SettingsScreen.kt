@@ -52,12 +52,12 @@ import com.anthonyfu.ui.theme.fixedBrush
 import com.anthonyfu.ui.theme.heroBackground
 import com.anthonyfu.ui.theme.sealBackground
 
-/** 帳號設定：色調、集字格預設值，以及個人資料的入口。 */
+/** 設定：色調、集字格預設值，以及個人資料的入口。 */
 @Composable
 fun SettingsScreen(onEditProfile: () -> Unit) {
     val palette = LocalPalette.current
     Column(Modifier.verticalScroll(rememberScrollState()).padding(start = Gutter, end = Gutter, bottom = 32.dp)) {
-        PageTitle(R.string.account_settings, R.string.settings_description)
+        PageTitle(R.string.settings, R.string.settings_description)
         ArtCard {
             Column {
                 Tones()
@@ -151,13 +151,13 @@ private fun GridDefaults() {
 @Composable
 private fun ProfileLink(onClick: () -> Unit) {
     val palette = LocalPalette.current
-    val member = LocalApp.current.preferences.member
+    val member = LocalApp.current.account.member
     Row(Modifier.clickable(onClick = onClick).padding(20.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Avatar(member, 52.dp)
         Column(Modifier.weight(1f)) {
-            Text(member.displayName, style = ArtText.brush, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(member.email, style = ArtText.caption, color = palette.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(member?.name ?: stringResource(R.string.not_logged_in), style = ArtText.brush, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(member?.email ?: stringResource(R.string.log_in_description), style = ArtText.caption, color = palette.ink3)
         }
-        Text(stringResource(R.string.edit), style = ArtText.link, color = palette.seal)
+        Text(stringResource(if (member == null) R.string.log_in_link else R.string.edit), style = ArtText.link, color = palette.seal)
     }
 }

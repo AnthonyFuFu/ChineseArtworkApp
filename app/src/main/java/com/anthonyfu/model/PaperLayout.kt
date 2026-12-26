@@ -20,6 +20,9 @@ data class PaperCell(val frame: Frame, val label: String)
 /** 一張紙；春聯才有名稱與灑金（每一片金箔的頂點）。 */
 data class PaperSheet(val frame: Frame, val caption: String = "", val flakes: List<List<Point>> = emptyList())
 
+/** 一方印章的外框；圖片依比例縮放，置中放在框裡。 */
+data class SealPlace(val kind: SealKind, val frame: Frame)
+
 /**
  * 紙張的版面：只算位置，不管怎麼畫。座標單位與螢幕無關，畫面依需要整張縮放。
  * 網站（paper.ts）與 iOS（PaperLayout.swift）使用相同的數字，三邊要一起改。
@@ -30,11 +33,48 @@ class PaperLayout private constructor(
     val sheets: List<PaperSheet>,
     /** 順序即書寫順序。 */
     val cells: List<PaperCell>,
-    /** 落款用的空白格。 */
+    /** 還沒有開啟落款時，留給落款的空白格。 */
     val blanks: List<Frame> = emptyList(),
-    /** 無框時，每一列字的中心虛線；寬度為 0。 */
+    /** 無框的字與落款，每一行的中心虛線；寬度為 0。 */
     val centerLines: List<Frame> = emptyList(),
+    /** 落款的小字，順序即書寫順序；沒有開啟落款時為空清單。 */
+    val signature: List<PaperCell> = emptyList(),
+    /** 落款每一行的範圍，寬度為 0、位於中心。 */
+    private val signatureLines: List<Frame> = emptyList(),
 ) {
+    /**
+     * 印章的位置。引首章蓋在最右邊格線上、第 1 與第 2 格的交界，壓角章在倒數第 2 與第 3 格的交界；
+     * 落款章與姓名章依序接在落款的字後面，相隔半方印章，這一行放不下就換到下一行。
+     * available 為有圖片的印章，signed 為落款的字數；放不下的印章不會出現在結果裡。
+     */
+    fun placeSeals(settings: GridSettings, available: Set<SealKind>, signed: Int): List<SealPlace> {
+        if (settings.paper != PaperKind.GRID || !settings.stampsSeals) return emptyList()
+        val places = mutableListOf<SealPlace>()
+        val cellHeight = CELL * settings.ratio.height
+        for ((kind, row) in listOf(SealKind.OPENING to 1, SealKind.CORNER to settings.rows - 2)) {
+            if (kind !in available || row !in 1 until settings.rows) continue
+            val center = BORDER + cellHeight * row
+            if (places.any { it.frame.centerY == center }) continue // 只有三行時，兩方章會在同一點
+            places += SealPlace(kind, Frame(width - BORDER - SEAL / 2, center - TALL_SEAL / 2, SEAL, TALL_SEAL))
+        }
+
+        if (signatureLines.isEmpty() || signed > signature.size) return places
+        val last = signature.getOrNull(signed - 1)?.frame
+        var line = if (last == null) 0 else signatureLines.indexOfFirst { it.x == last.centerX }
+        var y = if (last == null) signatureLines[0].y else last.bottom + SEAL_MARGIN
+        for (kind in listOf(SealKind.STUDIO, SealKind.NAME)) {
+            if (kind !in available) continue
+            if (y + SEAL > signatureLines[line].bottom) {
+                val next = signatureLines.getOrNull(++line)
+                if (next == null || next.height < SEAL) break
+                y = next.y
+            }
+            places += SealPlace(kind, Frame(signatureLines[line].x - SEAL / 2, y, SEAL, SEAL))
+            y += SEAL * 1.5f
+        }
+        return places
+    }
+
     companion object {
         /** 一格的寬度。 */
         const val CELL = 60f
@@ -48,6 +88,21 @@ class PaperLayout private constructor(
         /** 天地：上下各留半個字，橫批則是左右。 */
         private const val MARGIN = CELL / 2
         private const val GAP = 24f
+
+        /** 落款一個字的大小；與正文、行與行之間以半個小字錯開。 */
+        private const val SMALL = 24f
+
+        /** 落款兩行中心的距離，只比一個字寬一點。 */
+        private const val LINE_PITCH = 26f
+
+        /** 印章的寬度；紙邊到格線是 12，蓋在格線上才不會超出紙張。 */
+        private const val SEAL = 22f
+
+        /** 引首章與壓角章常是長方形，最高到寬度的 1.5 倍。 */
+        private const val TALL_SEAL = SEAL * 1.5f
+
+        /** 落款最後一個字到印章的距離。 */
+        private const val SEAL_MARGIN = 5f
 
         /** 紙張名稱所佔的高度。 */
         private const val CAPTION = 22f
@@ -77,11 +132,31 @@ class PaperLayout private constructor(
                 }
                 if (settings.guide == GuideStyle.NONE) {
                     if (settings.showsCenterLine && filled > 0) centerLines += Frame(x + CELL / 2, BORDER, 0f, cellHeight * filled)
-                } else if (filled < settings.rows) {
+                } else if (filled < settings.rows && !settings.signature) {
                     blanks += Frame(x, BORDER + cellHeight * filled, CELL, cellHeight * (settings.rows - filled))
                 }
             }
-            return PaperLayout(width, height, listOf(PaperSheet(Frame(0f, 0f, width, height))), cells, blanks, centerLines)
+            val signature = mutableListOf<PaperCell>()
+            val signatureLines = mutableListOf<Frame>()
+            if (settings.signature) {
+                val blankHeight = cellHeight * settings.emptyRows
+                signatureLines += signatureLines(settings.signatureLines.count, Frame(BORDER, height - BORDER - blankHeight, CELL, blankHeight))
+                signatureLines.forEachIndexed { line, area ->
+                    val count = maxOf(0, (area.height / SMALL).toInt())
+                    signature += List(count) { index ->
+                        val label = if (signatureLines.size == 1) "落款 第 ${index + 1} 字" else "落款 第 ${line + 1} 行 第 ${index + 1} 字"
+                        PaperCell(Frame(area.x - SMALL / 2, area.y + SMALL * index, SMALL, SMALL), label)
+                    }
+                    if (settings.showsSignatureLine && count > 0) centerLines += Frame(area.x, area.y, 0f, SMALL * count)
+                }
+            }
+            return PaperLayout(width, height, listOf(PaperSheet(Frame(0f, 0f, width, height))), cells, blanks, centerLines, signature, signatureLines)
+        }
+
+        /** 落款寫在空白行裡，由右至左；第二行的開頭比第一行低半個字。 */
+        private fun signatureLines(lines: Int, area: Frame) = List(lines) { line ->
+            val top = SMALL / 2 * (line + 1)
+            Frame(area.centerX + LINE_PITCH * ((lines - 1) / 2f - line), area.y + top, 0f, area.height - top)
         }
 
         /** 並排的直幅，第一幅在最右邊。 */

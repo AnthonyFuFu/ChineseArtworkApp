@@ -16,8 +16,8 @@ enum class AppTab(val label: Int, val icon: Int) {
     SEARCH(R.string.tab_search, R.drawable.ic_search),
 }
 
-/** 字典分頁裡的四個工具。 */
-enum class DictionarySection(val label: String) { CHARACTERS("字典"), RADICALS("部首"), POETRY("詩詞"), COUPLETS("春聯") }
+/** 字典分頁裡的五個工具。 */
+enum class DictionarySection(val label: String) { CHARACTERS("字典"), RADICALS("部首"), POETRY("詩詞"), COUPLETS("春聯"), ALIASES("雅稱") }
 
 /** 目前的分頁，以及各分頁選到的項目；頁尾與捷徑會跨分頁切換。 */
 class AppRouter {
@@ -37,6 +37,9 @@ class AppRouter {
     /** 集字格與春聯面板上的調整，不會改到帳號設定的預設值；null 代表還沒調整過。 */
     var adjustedGrid by mutableStateOf<GridSettings?>(null)
 
+    /** 字典正在查落款的字，而不是正文；開啟落款時才有作用。 */
+    var isSigning by mutableStateOf(false)
+
     /** 集字格面板正顯示在畫面上。 */
     val isGridShowing get() = isGridOpen && tab == AppTab.DICTIONARY && section == DictionarySection.CHARACTERS
 
@@ -50,7 +53,9 @@ class AppRouter {
         tab = AppTab.ARTWORKS
     }
 
+    /** 帶著新的文字到字典；帶來的是正文，落款由呼叫端再指定。 */
     fun showDictionary(section: DictionarySection = DictionarySection.CHARACTERS) {
+        isSigning = false
         this.section = section
         tab = AppTab.DICTIONARY
     }

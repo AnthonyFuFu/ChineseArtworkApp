@@ -78,6 +78,31 @@ fun glyphSample(glyph: Glyph): GlyphSample {
     return sample
 }
 
+/** 下載圖片；還沒下載好或失敗時為 null。 */
+@Composable
+fun remoteBitmap(url: String): ImageBitmap? {
+    val context = LocalContext.current
+    val bitmap by produceState<ImageBitmap?>(null, url) {
+        val result = context.imageLoader.execute(ImageRequest.Builder(context).data(url).build())
+        value = (result as? SuccessResult)?.image?.toBitmap()?.asImageBitmap()
+    }
+    return bitmap
+}
+
+/** 印章：維持長寬比，置中在 area 裡；白底會融入紙張。 */
+fun DrawScope.drawSeal(bitmap: ImageBitmap, center: Offset, area: Size) {
+    val scale = minOf(area.width / bitmap.width, area.height / bitmap.height)
+    val width = bitmap.width * scale
+    val height = bitmap.height * scale
+    drawImage(
+        bitmap,
+        dstOffset = IntOffset((center.x - width / 2).toInt(), (center.y - height / 2).toInt()),
+        dstSize = IntSize(width.toInt(), height.toInt()),
+        blendMode = BlendMode.Multiply,
+        filterQuality = FilterQuality.Medium,
+    )
+}
+
 /** 維持長寬比，置中在邊長 side 的方框內。 */
 fun DrawScope.drawGlyph(sample: GlyphSample, center: Offset, side: Float, measurer: TextMeasurer) {
     val bitmap = sample.bitmap

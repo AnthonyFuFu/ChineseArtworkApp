@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
@@ -33,6 +34,7 @@ class MainActivityTest {
     fun resetGrid() = rule.runOnUiThread {
         state.router.isGridOpen = false
         state.router.adjustedGrid = null
+        state.router.isSigning = false
     }
 
     /** 等後端資料載入後出現。 */
@@ -102,6 +104,46 @@ class MainActivityTest {
     }
 
     @Test
+    fun bringsAliasToDictionary() {
+        openDictionary()
+        rule.onNodeWithText("雅稱").performClick()
+        rule.waitUntil(15_000) { state.content.aliases.isReady }
+        type(R.string.alias_search_hint, "桂月")
+        rule.scrollPageTo(hasText("八月"))
+        rule.onAllNodesWithText("桂月").onLast().performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitUntil(15_000) { state.characters.isReady }
+        rule.scrollPageTo(hasText("0 / 2 字已選"))
+    }
+
+    @Test
+    fun writesSignatureInBlankRows() {
+        openDictionary()
+        rule.onAllNodesWithText("字典").onFirst().performClick()
+        rule.runOnUiThread {
+            state.characters.search("永")
+            state.signature.clear()
+        }
+        rule.onNodeWithContentDescription("展開集字格").performClick()
+        if (rule.onAllNodesWithText("落款行數").fetchSemanticsNodes().isEmpty()) rule.onNodeWithText("設定").performClick()
+        rule.onNodeWithText("落款").performScrollTo().performClick()
+        rule.onNodeWithText("二行").performScrollTo().performClick()
+        rule.onNodeWithText("輸入落款的字", substring = true).performScrollTo().performClick()
+        type(R.string.signature_hint, "桂月")
+        rule.onNodeWithText("查字").performClick()
+        rule.waitUntil(15_000) { state.signature.isReady }
+        rule.scrollPageTo(hasText("落款 第 1 行 第 1 字"))
+        rule.scrollPageTo(hasContentDescription("月 甲骨 1"))
+        rule.runOnUiThread { state.signature.select(0, state.signature.glyphsOf("桂").first()) }
+        rule.scrollPageTo(hasText("1 / 2 字已選"))
+        if (!state.router.isGridOpen) rule.onNodeWithContentDescription("展開集字格").performClick()
+        rule.waitUntilAtLeastOneExists(hasContentDescription("集字格，已填 1 個字"), 5_000)
+        // 正文還在
+        rule.runOnUiThread { state.router.isGridOpen = false }
+        rule.onNodeWithText("正文").performClick()
+        rule.scrollPageTo(hasText("第 1 格"))
+    }
+
+    @Test
     fun fillsGridWithSelectedGlyph() {
         openDictionary()
         rule.onAllNodesWithText("字典").onFirst().performClick()
@@ -114,5 +156,20 @@ class MainActivityTest {
         rule.scrollPageTo(hasText("1 / 1 字已選"))
         rule.onNodeWithContentDescription("展開集字格").performClick()
         rule.waitUntilAtLeastOneExists(hasContentDescription("集字格，已填 1 個字"), 5_000)
+    }
+
+    /** 集字格的「登入後蓋上我的印章」會帶到登入頁，沒填帳密時留在原地提示。 */
+    @Test
+    fun guidesGuestFromGridToLogin() {
+        rule.runOnUiThread { state.account.logOut() }
+        openDictionary()
+        rule.onAllNodesWithText("字典").onFirst().performClick()
+        rule.runOnUiThread { state.characters.search("永") }
+        rule.onNodeWithContentDescription("展開集字格").performClick()
+        if (rule.onAllNodesWithText("空白行").fetchSemanticsNodes().isEmpty()) rule.onNodeWithText("設定").performClick()
+        rule.onNodeWithText(rule.activity.getString(R.string.log_in_for_seals), substring = true).performScrollTo().performClick()
+        waitForText(rule.activity.getString(R.string.log_in_description))
+        rule.onAllNodesWithText("登入").onLast().performScrollTo().performClick()
+        waitForText(rule.activity.getString(R.string.credentials_required))
     }
 }

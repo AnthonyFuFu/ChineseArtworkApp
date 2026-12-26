@@ -40,6 +40,7 @@ import com.anthonyfu.model.CoupletKind
 import com.anthonyfu.model.GridSettings
 import com.anthonyfu.model.GuideStyle
 import com.anthonyfu.model.PaperKind
+import com.anthonyfu.model.SignatureLines
 import com.anthonyfu.ui.theme.ArtText
 import com.anthonyfu.ui.theme.LocalPalette
 import kotlinx.coroutines.delay
@@ -64,18 +65,19 @@ private fun PoemControls(settings: GridSettings, onChange: (GridSettings) -> Uni
         SegmentedChoice(GuideStyle.entries, { it.label }, settings.guide) { onChange(settings.copy(guide = it)) }
     }
     if (settings.guide == GuideStyle.NONE) {
-        val palette = LocalPalette.current
-        Row(
-            Modifier.fillMaxWidth().toggleable(settings.showsCenterLine, role = Role.Switch) { onChange(settings.copy(showsCenterLine = it)) },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(R.string.center_line), Modifier.weight(1f), style = ArtText.body, color = palette.ink2)
-            Switch(settings.showsCenterLine, null, colors = SwitchDefaults.colors(palette.onSeal, palette.seal))
-        }
+        Toggle(R.string.center_line, settings.showsCenterLine) { onChange(settings.copy(showsCenterLine = it)) }
     }
     Labeled(R.string.ratio) {
         SegmentedChoice(CellRatio.entries, { it.label }, settings.ratio) { onChange(settings.copy(ratio = it)) }
     }
+    Toggle(R.string.signature, settings.signature) { onChange(settings.withSignature(it)) }
+    if (settings.signature) {
+        Labeled(R.string.signature_lines) {
+            SegmentedChoice(SignatureLines.entries, { it.label }, settings.signatureLines) { onChange(settings.copy(signatureLines = it)) }
+        }
+        Toggle(R.string.signature_center_line, settings.showsSignatureLine) { onChange(settings.copy(showsSignatureLine = it)) }
+    }
+    Toggle(R.string.seals, settings.stampsSeals) { onChange(settings.copy(stampsSeals = it)) }
 }
 
 @Composable
@@ -97,6 +99,18 @@ private fun CoupletControls(settings: GridSettings, onChange: (GridSettings) -> 
         }
     }
     Text(stringResource(hint), style = ArtText.caption, color = LocalPalette.current.ink3)
+}
+
+@Composable
+private fun Toggle(label: Int, isOn: Boolean, onChange: (Boolean) -> Unit) {
+    val palette = LocalPalette.current
+    Row(
+        Modifier.fillMaxWidth().toggleable(isOn, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(label), Modifier.weight(1f), style = ArtText.body, color = palette.ink2)
+        Switch(isOn, null, colors = SwitchDefaults.colors(palette.onSeal, palette.seal))
+    }
 }
 
 /** 名稱在左、控制項在右；系統字級很大時改成上下排列。 */

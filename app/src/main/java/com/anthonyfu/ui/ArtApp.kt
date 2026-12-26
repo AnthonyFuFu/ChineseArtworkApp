@@ -81,7 +81,7 @@ private object SettingsRoute
 @Serializable
 private object ProfileRoute
 
-/** 整個 App：分頁主畫面，以及文章、說明頁、帳號設定、個人資料等可推入的頁面。 */
+/** 整個 App：分頁主畫面，以及文章、說明頁、設定、登入與個人資料等可推入的頁面。 */
 @Composable
 fun ArtApp() {
     val navigation = rememberNavController()
@@ -103,9 +103,12 @@ fun ArtApp() {
             Page(page.title, back) { SitePageScreen(page) }
         }
         composable<SettingsRoute> {
-            Page(stringResource(R.string.account_settings), back) { SettingsScreen { navigation.navigate(ProfileRoute) } }
+            Page(stringResource(R.string.settings), back) { SettingsScreen { navigation.navigate(ProfileRoute) } }
         }
-        composable<ProfileRoute> { Page(stringResource(R.string.edit_profile), back) { ProfileScreen() } }
+        composable<ProfileRoute> {
+            val isGuest = LocalApp.current.account.run { member == null && !isRestoring }
+            Page(stringResource(if (isGuest) R.string.log_in else R.string.profile_and_seals), back) { ProfileScreen() }
+        }
     }
 }
 
@@ -157,7 +160,7 @@ private fun MainScreen(
                     AppTab.HOME -> HomeScreen(onOpenArticle, onOpenPage)
                     AppTab.ARTISTS -> ArtistsScreen(onOpenPage)
                     AppTab.ARTWORKS -> ArtworksScreen(onOpenPage)
-                    AppTab.DICTIONARY -> DictionaryScreen()
+                    AppTab.DICTIONARY -> DictionaryScreen(onProfile)
                     AppTab.SEARCH -> SearchScreen()
                 }
             }
@@ -198,8 +201,9 @@ private fun TabBar() {
 @Composable
 private fun AccountMenu(onProfile: () -> Unit, onSettings: () -> Unit) {
     val palette = LocalPalette.current
-    val member = LocalApp.current.preferences.member
-    val label = stringResource(R.string.account_menu, member.displayName)
+    val account = LocalApp.current.account
+    val member = account.member
+    val label = stringResource(R.string.account_menu, member?.name ?: stringResource(R.string.not_logged_in))
     var isOpen by remember { mutableStateOf(false) }
     Box {
         Box(
@@ -207,9 +211,12 @@ private fun AccountMenu(onProfile: () -> Unit, onSettings: () -> Unit) {
             Alignment.Center,
         ) { Avatar(member, 34.dp) }
         DropdownMenu(isOpen, { isOpen = false }, containerColor = palette.surface) {
-            Text(member.email, Modifier.padding(12.dp, 8.dp), style = ArtText.caption, color = palette.ink3)
-            DropdownMenuItem({ Text(stringResource(R.string.edit_profile)) }, { isOpen = false; onProfile() })
-            DropdownMenuItem({ Text(stringResource(R.string.account_settings)) }, { isOpen = false; onSettings() })
+            Text(member?.email ?: stringResource(R.string.not_logged_in), Modifier.padding(12.dp, 8.dp), style = ArtText.caption, color = palette.ink3)
+            DropdownMenuItem({ Text(stringResource(if (member == null) R.string.log_in else R.string.profile_and_seals)) }, { isOpen = false; onProfile() })
+            DropdownMenuItem({ Text(stringResource(R.string.settings)) }, { isOpen = false; onSettings() })
+            if (member != null) {
+                DropdownMenuItem({ Text(stringResource(R.string.log_out), color = palette.seal) }, { isOpen = false; account.logOut() })
+            }
         }
     }
 }

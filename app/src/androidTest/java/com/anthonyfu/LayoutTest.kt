@@ -60,6 +60,8 @@ class LayoutTest {
         assertTitleStartsAtGutter("詩詞選字")
         rule.onNodeWithText("春聯").performClick()
         assertTitleStartsAtGutter("春聯選字")
+        rule.onNodeWithText("雅稱").performClick()
+        assertTitleStartsAtGutter("月份雅稱")
     }
 
     private fun openCharacters() {

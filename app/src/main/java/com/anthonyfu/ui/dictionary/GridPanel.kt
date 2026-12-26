@@ -38,10 +38,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.anthonyfu.R
+import com.anthonyfu.data.ApiClient
 import com.anthonyfu.model.Glyph
 import com.anthonyfu.model.GridSettings
 import com.anthonyfu.model.PaperKind
 import com.anthonyfu.model.PaperLayout
+import com.anthonyfu.model.SealKind
+import com.anthonyfu.model.SignatureLines
 import com.anthonyfu.ui.components.ArrowText
 import com.anthonyfu.ui.components.GlyphTile
 import com.anthonyfu.ui.components.GridControls
@@ -49,15 +52,20 @@ import com.anthonyfu.ui.components.IconAction
 import com.anthonyfu.ui.components.LimitedFontScale
 import com.anthonyfu.ui.components.SegmentedChoice
 import com.anthonyfu.ui.theme.ArtText
+import com.anthonyfu.ui.theme.LocalApp
 import com.anthonyfu.ui.theme.LocalPalette
 
 /** 集字格與春聯。平時只佔底部一條（GridBar），不擋住字形；點開才看整張。 */
 @Composable
 fun GridPanel(
-    layout: PaperLayout, glyphs: List<Glyph?>, settings: GridSettings, modifier: Modifier,
-    onChange: (GridSettings) -> Unit, onFindCouplet: () -> Unit, onClose: () -> Unit,
+    layout: PaperLayout, glyphs: List<Glyph?>, signature: List<Glyph?>, settings: GridSettings, modifier: Modifier,
+    onChange: (GridSettings) -> Unit, onSign: () -> Unit, onFindCouplet: () -> Unit, onAccount: () -> Unit, onClose: () -> Unit,
 ) {
     val palette = LocalPalette.current
+    val member = LocalApp.current.account.member
+    val available = SealKind.entries.filter { member?.seals?.get(it) != null }.toSet()
+    val places = layout.placeSeals(settings, available, if (settings.hasSignature) signature.size else 0)
+    val seals = places.mapNotNull { place -> ApiClient.imageUrl(member?.seals?.get(place.kind))?.let { SealImage(place, it) } }
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
     var showsControls by rememberSaveable { mutableStateOf(false) }
 
@@ -69,13 +77,17 @@ fun GridPanel(
         val isSideBySide = maxWidth >= 560.dp && maxHeight < 420.dp // 又寬又矮（手機橫放）
         val controlsLimit = maxHeight * if (maxHeight < 420.dp) 0.42f else 0.5f // 小手機多留一點給紙張，設定可捲動
         val paper = @Composable { paperModifier: Modifier ->
-            PaperCanvas(layout, glyphs, settings, zoom, { zoom = it }, paperModifier.clip(RoundedCornerShape(16.dp)))
+            PaperCanvas(layout, glyphs, signature, seals, settings, zoom, { zoom = it }, paperModifier.clip(RoundedCornerShape(16.dp)))
         }
         val controls = @Composable {
             PanelTools(showsControls, { showsControls = !showsControls }, zoom) { zoom = it.coerceIn(ZOOM_RANGE) }
             if (showsControls) {
                 GridControls(settings, Modifier.padding(top = 6.dp), onChange)
                 if (settings.paper == PaperKind.COUPLET) ArrowText(stringResource(R.string.find_couplet), onClick = onFindCouplet)
+                if (settings.hasSignature) ArrowText(stringResource(R.string.write_signature), onClick = onSign)
+                if (settings.paper == PaperKind.GRID && settings.stampsSeals && available.isEmpty()) {
+                    ArrowText(stringResource(if (member == null) R.string.log_in_for_seals else R.string.upload_seals), onClick = onAccount)
+                }
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -91,6 +103,15 @@ fun GridPanel(
             if (overflow > 0) {
                 val message = if (settings.paper == PaperKind.GRID) R.string.grid_overflow else R.string.couplet_overflow
                 Text(stringResource(message, overflow), style = ArtText.caption, color = palette.seal)
+            }
+            val unsigned = signature.size - layout.signature.size
+            if (settings.hasSignature && unsigned > 0) {
+                val message = if (settings.signatureLines == SignatureLines.ONE) R.string.signature_overflow_one else R.string.signature_overflow
+                Text(stringResource(message, unsigned), style = ArtText.caption, color = palette.seal)
+            }
+            val hasRoom = setOf(SealKind.STUDIO, SealKind.NAME).intersect(available).all { kind -> places.any { it.kind == kind } }
+            if (settings.hasSignature && settings.stampsSeals && unsigned <= 0 && !hasRoom) {
+                Text(stringResource(R.string.seal_overflow), style = ArtText.caption, color = palette.seal)
             }
             if (isSideBySide) {
                 Row(Modifier.weight(1f), Arrangement.spacedBy(16.dp)) {

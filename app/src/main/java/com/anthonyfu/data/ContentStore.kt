@@ -4,6 +4,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.anthonyfu.model.AliasGroup
 import com.anthonyfu.model.Article
 import com.anthonyfu.model.Artist
 import com.anthonyfu.model.Artwork
@@ -45,6 +46,9 @@ class ContentStore(scope: CoroutineScope) {
 
     /** 春聯、橫批與四字吉語。 */
     val couplets = Remote<Couplet>(scope) { ApiClient.get("couplet") }
+
+    /** 月份、季節、節氣與每一天的雅稱，已依時間排好。 */
+    val aliases = Remote<AliasGroup>(scope) { ApiClient.get("month-alias") }
 
     /** 字典收錄的書體。 */
     val scriptStyles = Remote<String>(scope) { ApiClient.get("dictionary/styles") }

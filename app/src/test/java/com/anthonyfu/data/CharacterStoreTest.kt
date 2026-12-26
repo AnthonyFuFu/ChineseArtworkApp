@@ -3,6 +3,7 @@ package com.anthonyfu.data
 import com.anthonyfu.model.GridSettings
 import com.anthonyfu.model.GuideStyle
 import com.anthonyfu.model.Member
+import com.anthonyfu.model.Seals
 import com.anthonyfu.model.splitHan
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -106,7 +107,7 @@ class CharacterStoreTest {
     fun readsSettingsSavedByPreviousVersion() {
         val grid = """{"columns":5,"rows":9,"emptyRows":2,"guide":"NINE","ratio":"TALL"}"""
         assertEquals(GuideStyle.NINE, ApiClient.json.decodeFromString<GridSettings>(grid).guide)
-        val member = """{"displayName":"王","fullName":"王","email":"a@b"}"""
-        assertEquals(Member("王", "王", "a@b"), ApiClient.json.decodeFromString<Member>(member))
+        val member = """{"kind":"member","account":"w","name":"王","email":"a@b","canRename":true,"avatarUrl":null,"seals":{"opening":"/a.png","corner":null}}"""
+        assertEquals(Member("member", "w", "王", "a@b", true, null, Seals(opening = "/a.png")), ApiClient.json.decodeFromString<Member>(member))
     }
 }
