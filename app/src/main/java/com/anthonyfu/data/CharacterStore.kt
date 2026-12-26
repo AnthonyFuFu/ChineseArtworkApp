@@ -47,7 +47,8 @@ class CharacterStore(
     var categories by mutableStateOf(emptySet<String>())
         private set
 
-    var hasFailed by mutableStateOf(false)
+    /** 查詢失敗的原因。 */
+    var failure by mutableStateOf<String?>(null)
         private set
 
     val characters by derivedStateOf { splitHan(query) }
@@ -75,18 +76,15 @@ class CharacterStore(
     /** 向後端查詢還沒查過的字；換了文字時取消前一次，失敗後可再次呼叫重試。 */
     fun loadGlyphs() {
         job?.cancel()
-        hasFailed = false
+        failure = null
         val missing = characters.distinct() - glyphs.keys
         job = scope.launch {
             for (batch in missing.chunked(BATCH_SIZE)) {
-                val succeeded = attempt {
+                failure = reasonOfFailure {
                     val found = fetch(batch.joinToString("")).associate { it.character to it.glyphs }
                     glyphs = glyphs + batch.associateWith { found[it].orEmpty() }
                 }
-                if (!succeeded) {
-                    hasFailed = true
-                    break
-                }
+                if (failure != null) break
             }
         }
     }

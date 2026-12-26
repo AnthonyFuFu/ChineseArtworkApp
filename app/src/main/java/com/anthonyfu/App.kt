@@ -22,7 +22,7 @@ class AppState(app: Application) {
     val signature = CharacterStore(scope)
     val preferences = Preferences(app)
     val account = AccountStore(app, scope)
-    val chat = ChatStore(scope)
+    val chat = ChatStore(account)
     val router = AppRouter()
     val sitePages: List<SitePage> =
         app.resources.openRawResource(R.raw.site_pages).bufferedReader().use { ApiClient.json.decodeFromString(it.readText()) }

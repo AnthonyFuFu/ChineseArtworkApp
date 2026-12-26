@@ -9,7 +9,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -76,12 +76,12 @@ class CharacterStoreTest {
         val current = CompletableDeferred<Unit>().also { gate = it }
         store.search("字")
         stale.completeExceptionally(IllegalArgumentException())
-        assertFalse(store.hasFailed)
+        assertNull(store.failure)
         current.completeExceptionally(IllegalArgumentException())
-        assertTrue(store.hasFailed)
+        assertNotNull(store.failure)
         gate = null
         store.loadGlyphs()
-        assertFalse(store.hasFailed)
+        assertNull(store.failure)
         assertTrue(store.isReady)
     }
 

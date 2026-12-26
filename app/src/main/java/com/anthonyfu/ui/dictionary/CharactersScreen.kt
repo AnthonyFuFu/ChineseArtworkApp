@@ -8,11 +8,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -76,6 +79,7 @@ import com.anthonyfu.ui.theme.fixedBrush
 private val EXAMPLES = listOf("永字八法", "天地玄黃", "上善若水")
 
 /** 書法字典：輸入一句話，為每個字挑字形，排進集字格或春聯。 */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CharactersScreen(onAccount: () -> Unit) {
     val app = LocalApp.current
@@ -116,11 +120,11 @@ fun CharactersScreen(onAccount: () -> Unit) {
                     SearchBar(store, isSigning, settings.hasSignature, if (isSigning) settings.signatureLines else SignatureLines.ONE)
                     key(store) { CharacterList(store, isSigning, positions, Modifier.weight(1f)) }
                 }
-                if (!router.isGridOpen) {
+                if (!router.isGridOpen && !WindowInsets.isImeVisible) { // 打字時收起，小手機上才不會蓋住輸入框
                     GridBar(
                         settings.paper, app.characters.selections + if (settings.hasSignature) app.signature.selections else emptyList(),
                         layout.cells.size + layout.signature.sumOf { it.size },
-                        Modifier.align(Alignment.BottomStart).padding(start = Gutter, end = Gutter + 66.dp, bottom = Gutter), // 右側是客服按鈕
+                        Modifier.align(Alignment.BottomCenter).padding(Gutter),
                     ) {
                         focus.clearFocus()
                         router.isGridOpen = true
@@ -190,7 +194,7 @@ private fun CharacterList(store: CharacterStore, isSigning: Boolean, positions: 
         if (shownQuery != store.query) state.requestScrollToItem(0)
         shownQuery = store.query
     }
-    CardGrid(320.dp, modifier, state, spacing = 0.dp, bottomPadding = 88.dp) {
+    CardGrid(320.dp, modifier, state, spacing = 0.dp, bottomPadding = 88.dp) { // 讓出集字格列
         fullWidth {
             val selections = store.selections
             PageTitle(
@@ -212,7 +216,7 @@ private fun CharacterList(store: CharacterStore, isSigning: Boolean, positions: 
                     ArrowText(stringResource(R.string.to_couplets)) { router.section = DictionarySection.COUPLETS }
                 }
             }
-            !store.isReady -> fullWidth { LoadMessage(store.hasFailed, store::loadGlyphs) }
+            !store.isReady -> fullWidth { LoadMessage(store.failure, store::loadGlyphs) }
             else -> itemsIndexed(
                 store.characters,
                 key = { index, character -> "$index-$character" },

@@ -12,6 +12,7 @@ import com.anthonyfu.model.Banner
 import com.anthonyfu.model.Couplet
 import com.anthonyfu.model.Dynasty
 import com.anthonyfu.model.Radical
+import com.anthonyfu.model.ResidentArtist
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -21,7 +22,8 @@ class Remote<T>(private val scope: CoroutineScope, private val fetch: suspend ()
     private var value by mutableStateOf<List<T>?>(null)
     private var job: Job? = null
 
-    var hasFailed by mutableStateOf(false)
+    /** 載入失敗的原因。 */
+    var failure by mutableStateOf<String?>(null)
         private set
 
     /** 已載入的資料；尚未載入時為空清單。 */
@@ -31,8 +33,8 @@ class Remote<T>(private val scope: CoroutineScope, private val fetch: suspend ()
     /** 尚未載入時才會連線；不隨畫面消失而取消，切換分頁不會中斷。 */
     fun load() {
         if (isReady || job?.isActive == true) return
-        hasFailed = false
-        job = scope.launch { hasFailed = !attempt { value = fetch() } }
+        failure = null
+        job = scope.launch { failure = reasonOfFailure { value = fetch() } }
     }
 }
 
@@ -41,6 +43,9 @@ class ContentStore(scope: CoroutineScope) {
     val articles = Remote<Article>(scope) { ApiClient.get("news") }
     val banners = Remote<Banner>(scope) { ApiClient.get("news/banners") }
     val artists = Remote<Artist>(scope) { ApiClient.get("famousArtist") }
+
+    /** 可以傳訊息、購買作品的藝術家。 */
+    val residents = Remote<ResidentArtist>(scope) { ApiClient.get("resident-artist") }
     val artworks = Remote<Artwork>(scope) { ApiClient.get("famousArtwork") }
     val dynasties = Remote<Dynasty>(scope) { ApiClient.get("poetry") }
 

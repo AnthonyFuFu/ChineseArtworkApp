@@ -63,7 +63,7 @@ private const val BANNER_INTERVAL_MS = 7000L
 
 /** 首頁：輪播、最新消息、精選專題。 */
 @Composable
-fun HomeScreen(onOpen: (Article, ArticleCollection) -> Unit, onOpenPage: (SitePage) -> Unit) {
+fun HomeScreen(onOpen: (Article, ArticleCollection) -> Unit, onOpenPage: (SitePage) -> Unit, onFeedback: () -> Unit) {
     val content = LocalApp.current.content
     val articles = content.articles.items
     LoadOnEnter(content.banners, content.articles)
@@ -85,7 +85,7 @@ fun HomeScreen(onOpen: (Article, ArticleCollection) -> Unit, onOpenPage: (SitePa
         }
         fullWidth { SectionHead("FEATURED", stringResource(R.string.featured)) }
         items(articles) { ArticleCard(it) { onOpen(it, ArticleCollection.FEATURED) } }
-        fullWidth { SiteFooter(onOpenPage) }
+        fullWidth { SiteFooter(onOpenPage, onFeedback) }
     }
 }
 

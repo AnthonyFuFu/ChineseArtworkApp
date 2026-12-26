@@ -47,7 +47,7 @@ fun ArticleScreen(id: Int, collection: ArticleCollection, onOpen: (Article) -> U
     val article = remote.items.find { it.id == id }
     val others = remote.items.filter { it.id != id }.take(3)
     LoadOnEnter(remote)
-    CardGrid(280.dp, bottomPadding = 32.dp) {
+    CardGrid(280.dp) {
         loadState(remote)
         if (article != null) fullWidth { ArticleBody(article) }
         if (others.isNotEmpty()) {

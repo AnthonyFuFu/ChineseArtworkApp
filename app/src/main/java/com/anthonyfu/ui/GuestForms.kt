@@ -129,7 +129,7 @@ fun GuestForms(scroll: ScrollState) {
 }
 
 @Composable
-private fun FormCard(content: @Composable () -> Unit) {
+internal fun FormCard(content: @Composable () -> Unit) {
     ArtCard(Modifier.widthIn(max = 480.dp)) {
         Column(Modifier.padding(24.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) { content() }
     }

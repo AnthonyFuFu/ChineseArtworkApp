@@ -96,7 +96,7 @@ fun ProfileScreen() {
                 PageTitle(R.string.profile, R.string.profile_description)
                 Editor(member)
             }
-            account.isRestoring || account.isCheckingGoogle -> LoadMessage(false) {}
+            account.isRestoring || account.isCheckingGoogle -> LoadMessage(null) {}
             else -> GuestForms(scroll)
         }
     }

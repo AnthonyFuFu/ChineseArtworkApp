@@ -16,6 +16,9 @@ data class Member(
     val seals: Seals = Seals(),
 ) {
     val isArtist get() = kind == "artist"
+
+    /** 會員與藝術家可能有相同的帳號名稱。 */
+    val id get() = "$kind:$account"
 }
 
 @Serializable

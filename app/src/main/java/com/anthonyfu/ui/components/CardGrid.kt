@@ -16,14 +16,14 @@ import androidx.compose.ui.unit.dp
 /** 畫面左右的留白；所有頁面、工具列與橫幅都用這個值，左右緣才會對齊。 */
 val Gutter = 16.dp
 
-/** 各頁共用的直向清單：依寬度自動並排卡片，底部讓出客服按鈕。 */
+/** 各頁共用的直向清單：依寬度自動並排卡片。 */
 @Composable
 fun CardGrid(
     minWidth: Dp,
     modifier: Modifier = Modifier,
     state: LazyGridState = rememberLazyGridState(),
     spacing: Dp = 16.dp,
-    bottomPadding: Dp = 88.dp,
+    bottomPadding: Dp = 32.dp,
     cells: GridCells = GridCells.Adaptive(minWidth),
     content: LazyGridScope.() -> Unit,
 ) {

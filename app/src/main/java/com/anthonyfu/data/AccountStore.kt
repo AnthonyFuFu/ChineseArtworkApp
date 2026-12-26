@@ -1,17 +1,14 @@
 package com.anthonyfu.data
 
 import android.content.Context
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import com.anthonyfu.model.Member
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import java.io.IOException
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
@@ -195,29 +192,25 @@ class AccountStore(context: Context, private val scope: CoroutineScope) {
     private suspend fun send(method: String, path: String, body: Any? = null): String? {
         val sent = token
         return reasonOfFailure {
-            try {
-                val profile = ApiClient.json.decodeFromString<Member>(ApiClient.send(method, path, sent, body))
-                if (token == sent) member = profile // 等待期間可能已經登出
-            } catch (e: ApiException) {
-                if (e.status == 401 && token == sent) logOut() // 過期，或在別處換過密碼
-                throw e
-            }
+            val profile = ApiClient.json.decodeFromString<Member>(request(method, path, body))
+            if (token == sent) member = profile // 等待期間可能已經登出
         }
     }
 
-    private suspend fun reasonOfFailure(block: suspend () -> Unit): String? = try {
-        block()
-        null
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: ApiException) {
-        e.reason ?: "發生問題，請稍後再試"
-    } catch (e: IOException) {
-        Log.w("AccountStore", "連不上伺服器", e)
-        "連不上伺服器，請稍後再試"
-    } catch (e: IllegalArgumentException) { // JSON 格式不符
-        Log.w("AccountStore", "資料格式不符", e)
-        "發生問題，請稍後再試"
+    /** 以目前的登入身分送出請求；登入過期，或在別處換過密碼時會登出。 */
+    suspend fun request(method: String, path: String, body: Any? = null): String {
+        val sent = token
+        try {
+            return ApiClient.send(method, path, sent, body)
+        } catch (e: ApiException) {
+            if (e.status == 401 && token == sent) logOut()
+            throw e
+        }
+    }
+
+    /** 寄給管理員的意見回報，不用登入。 */
+    suspend fun sendFeedback(type: String, content: String, email: String): String? = reasonOfFailure {
+        request("POST", "feedback", ApiClient.json.encodeToString(Feedback(type, content, email, "android")))
     }
 
     private fun keep(value: String?) {
@@ -242,6 +235,9 @@ class AccountStore(context: Context, private val scope: CoroutineScope) {
         val ticket: String, val verifier: String, val account: String, val password: String, val name: String,
         val gender: String, val phone: String, val birthday: String, val address: String,
     )
+
+    @Serializable
+    private class Feedback(val type: String, val content: String, val email: String, val source: String)
 
     @Serializable
     private class Profile(val name: String, val email: String)

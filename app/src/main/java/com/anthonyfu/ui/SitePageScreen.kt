@@ -27,7 +27,7 @@ import com.anthonyfu.ui.theme.LocalPalette
 
 /** 說明頁：關於、聯繫、隱私與條款共用。標題已在上方工具列，內文從導言開始。 */
 @Composable
-fun SitePageScreen(page: SitePage) {
+fun SitePageScreen(page: SitePage, onFeedback: () -> Unit) {
     val palette = LocalPalette.current
     val browser = LocalUriHandler.current
     SelectionContainer(Modifier.verticalScroll(rememberScrollState())) {
@@ -45,7 +45,7 @@ fun SitePageScreen(page: SitePage) {
                     for (paragraph in section.paragraphs) {
                         Text(paragraph, color = palette.ink2, fontSize = 16.sp, lineHeight = 1.75.em)
                     }
-                    for (link in section.links) ArrowText(link.label) { browser.openUri(link.url) }
+                    for (link in section.links) ArrowText(link.label) { if (link.url == "feedback") onFeedback() else browser.openUri(link.url) }
                 }
             }
         }

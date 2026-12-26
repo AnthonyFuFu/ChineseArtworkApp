@@ -69,9 +69,9 @@ fun ArtCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, conten
 fun BrandMark(size: Dp) = Icon(painterResource(R.drawable.ic_brand), null, Modifier.size(size), LocalPalette.current.seal)
 
 @Composable
-fun SealButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun SealButton(text: String, modifier: Modifier = Modifier, isEnabled: Boolean = true, onClick: () -> Unit) {
     Button(
-        onClick, modifier.heightIn(min = 44.dp),
+        onClick, modifier.heightIn(min = 44.dp), isEnabled,
         colors = ButtonDefaults.buttonColors(LocalPalette.current.seal, LocalPalette.current.onSeal),
         contentPadding = PaddingValues(horizontal = 20.dp),
     ) {
@@ -85,7 +85,7 @@ fun IconAction(icon: Int, label: String, tint: Color = LocalPalette.current.ink2
     IconButton(onClick) { Icon(painterResource(icon), label, tint = tint) }
 }
 
-/** 膠囊形輸入框。 */
+/** 膠囊形輸入框；maxLines 大於 1 時可以換行，隨內容長高。 */
 @Composable
 fun ArtField(
     value: String,
@@ -94,6 +94,7 @@ fun ArtField(
     modifier: Modifier = Modifier,
     icon: Int? = null,
     imeAction: ImeAction = ImeAction.Done,
+    maxLines: Int = 1,
     onSubmit: () -> Unit,
 ) {
     val palette = LocalPalette.current
@@ -101,13 +102,14 @@ fun ArtField(
         value, onValueChange,
         modifier.semantics { contentDescription = hint },
         textStyle = ArtText.body.copy(color = palette.ink, fontSize = 16.sp),
-        singleLine = true,
+        singleLine = maxLines == 1,
+        maxLines = maxLines,
         cursorBrush = SolidColor(palette.seal),
         keyboardOptions = KeyboardOptions(imeAction = imeAction),
         keyboardActions = KeyboardActions { onSubmit() },
     ) { field ->
         Row(
-            Modifier.background(palette.surfaceSunken, CircleShape).heightIn(min = 46.dp).padding(horizontal = 16.dp),
+            Modifier.background(palette.surfaceSunken, RoundedCornerShape(23.dp)).heightIn(min = 46.dp).padding(16.dp, 8.dp),
             Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
         ) {
             if (icon != null) Icon(painterResource(icon), null, tint = palette.ink2)

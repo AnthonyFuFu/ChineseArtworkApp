@@ -40,18 +40,21 @@ import java.io.ByteArrayOutputStream
 
 /** 圓形頭像；沒有圖片時顯示名字首字，沒有登入時顯示人像。 */
 @Composable
-fun Avatar(member: Member?, size: Dp) {
+fun Avatar(member: Member?, size: Dp) = Avatar(member?.name, member?.avatarUrl, size)
+
+@Composable
+fun Avatar(name: String?, imageUrl: String?, size: Dp) {
     val palette = LocalPalette.current
     Box(
         Modifier.size(size).clip(CircleShape).background(palette.surface)
             .border(1.5.dp, palette.seal.copy(alpha = 0.5f), CircleShape).clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
-        val url = ApiClient.imageUrl(member?.avatarUrl)
+        val url = ApiClient.imageUrl(imageUrl)
         val image = url?.let { remoteBitmap(it) }
         when {
             image != null -> Image(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            member != null -> Text(firstCharacter(member.name.trim()), style = fixedBrush(size * 0.46f), color = palette.seal)
+            name != null -> Text(firstCharacter(name.trim()), style = fixedBrush(size * 0.46f), color = palette.seal)
             else -> Icon(painterResource(R.drawable.ic_person), null, Modifier.size(size * 0.6f), palette.seal)
         }
     }

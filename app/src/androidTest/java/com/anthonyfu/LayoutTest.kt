@@ -48,7 +48,7 @@ class LayoutTest {
         openTab("首頁")
         assertTitleStartsAtGutter("最新消息")
         openTab("藝術家")
-        assertTitleStartsAtGutter("藝術家")
+        assertTitleStartsAtGutter("歷代名家")
         openTab("藝術品")
         assertTitleStartsAtGutter("作品")
         openTab("字典")
@@ -89,12 +89,9 @@ class LayoutTest {
         rule.onNodeWithContentDescription("展開集字格").assertExists()
     }
 
-    /** 收合時和客服按鈕並排，兩者都不蓋住對方。 */
     @Test
-    fun collapsedBarLeavesRoomForChat() {
+    fun collapsedBarStaysInside() {
         openCharacters()
-        val bar = rule.onNodeWithContentDescription("展開集字格")
-        assertInside(bar)
-        assertTrue(bar.getBoundsInRoot().right <= rule.onNodeWithContentDescription("開啟客服對話").getBoundsInRoot().left)
+        assertInside(rule.onNodeWithContentDescription("展開集字格"))
     }
 }

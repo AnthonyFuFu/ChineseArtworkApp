@@ -8,7 +8,12 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.net.URL
+import java.net.UnknownHostException
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import javax.net.ssl.SSLException
 
 /** 後端回應失敗；reason 是可以給使用者看的原因。unverifiedEmail 是帳號密碼正確、但還沒驗證的信箱。 */
 class ApiException(val status: Int, val reason: String?, val unverifiedEmail: String? = null) : IOException("HTTP $status")
@@ -38,7 +43,7 @@ object ApiClient {
         connection.connectTimeout = TIMEOUT_MS
         connection.readTimeout = TIMEOUT_MS
         try {
-            if (connection.responseCode !in 200..299) throw IOException("HTTP ${connection.responseCode}")
+            if (connection.responseCode !in 200..299) throw ApiException(connection.responseCode, null)
             connection.inputStream.bufferedReader().use { it.readText() }
         } finally {
             connection.disconnect()
@@ -96,16 +101,27 @@ object ApiClient {
     }
 }
 
-/** 執行一次後端請求並回傳是否成功；取消時照常往外丟，不算失敗。 */
-suspend fun attempt(block: suspend () -> Unit): Boolean = try {
+/** 執行後端請求，回傳可以給使用者看的失敗原因，成功時為 null；取消時照常往外丟，不算失敗。 */
+suspend fun reasonOfFailure(block: suspend () -> Unit): String? = try {
     block()
-    true
+    null
 } catch (e: CancellationException) {
     throw e
 } catch (e: IOException) {
     Log.w("ApiClient", "無法取得資料", e)
-    false
+    reasonOf(e)
 } catch (e: IllegalArgumentException) { // JSON 格式不符
     Log.w("ApiClient", "資料格式不符", e)
-    false
+    "看不懂伺服器回傳的資料，請更新到最新版的 App。"
+}
+
+/** 依連線失敗的種類說明原因，使用者才知道要檢查什麼。 */
+fun reasonOf(error: IOException, now: LocalDateTime = LocalDateTime.now()): String = when (error) {
+    is ApiException -> error.reason ?: "伺服器發生問題（${error.status}），請稍後再試。"
+    is UnknownHostException -> "找不到伺服器。請確認這台裝置已經連上網路，瀏覽器也能打開網頁。"
+    // 憑證還沒生效或已過期，多半是裝置的時間不對
+    is SSLException ->
+        "無法建立安全連線。這台裝置的時間是 ${now.format(DateTimeFormatter.ofPattern("yyyy/M/d H:mm"))}，如果不對，請到系統設定改成自動設定時間。"
+    is SocketTimeoutException -> "伺服器太久沒有回應，請確認網路後再試一次。"
+    else -> "連不上伺服器，請確認網路後再試一次。"
 }

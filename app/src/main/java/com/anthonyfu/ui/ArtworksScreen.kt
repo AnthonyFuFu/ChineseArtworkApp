@@ -19,7 +19,7 @@ import com.anthonyfu.ui.theme.LocalApp
 
 /** 藝術品收藏，可依分類篩選。 */
 @Composable
-fun ArtworksScreen(onOpenPage: (SitePage) -> Unit) {
+fun ArtworksScreen(onOpenPage: (SitePage) -> Unit, onFeedback: () -> Unit) {
     val router = LocalApp.current.router
     val content = LocalApp.current.content
     val selected = router.artworkCategory
@@ -38,6 +38,6 @@ fun ArtworksScreen(onOpenPage: (SitePage) -> Unit) {
         }
         loadState(content.artworks)
         items(content.artworks.items.filter { selected == null || it.category == selected }) { ArtworkCard(it) }
-        fullWidth { SiteFooter(onOpenPage) }
+        fullWidth { SiteFooter(onOpenPage, onFeedback) }
     }
 }

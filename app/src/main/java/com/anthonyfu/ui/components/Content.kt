@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -56,6 +57,7 @@ import com.anthonyfu.model.ArticleType
 import com.anthonyfu.model.Artist
 import com.anthonyfu.model.ArtistPeriod
 import com.anthonyfu.model.Artwork
+import com.anthonyfu.model.ResidentArtist
 import com.anthonyfu.model.SitePage
 import com.anthonyfu.model.firstCharacter
 import com.anthonyfu.ui.theme.ArtText
@@ -117,22 +119,23 @@ fun LoadOnEnter(vararg remotes: Remote<*>) {
 
 /** 載入中或載入失敗；已載入時不佔空間。 */
 fun LazyGridScope.loadState(remote: Remote<*>) {
-    if (!remote.isReady) fullWidth { LoadMessage(remote.hasFailed, remote::load) }
+    if (!remote.isReady) fullWidth { LoadMessage(remote.failure, remote::load) }
 }
 
+/** failure 是失敗的原因，null 代表還在載入。 */
 @Composable
-fun LoadMessage(hasFailed: Boolean, onRetry: () -> Unit) {
+fun LoadMessage(failure: String?, onRetry: () -> Unit) {
     val palette = LocalPalette.current
     Column(
         Modifier.fillMaxWidth().padding(24.dp, 48.dp),
         Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally,
     ) {
-        if (!hasFailed) CircularProgressIndicator(Modifier.size(32.dp), palette.seal, 3.dp)
+        if (failure == null) CircularProgressIndicator(Modifier.size(32.dp), palette.seal, 3.dp)
         Text(
-            stringResource(if (hasFailed) R.string.load_failed else R.string.loading),
+            failure ?: stringResource(R.string.loading), Modifier.widthIn(max = 420.dp),
             color = palette.ink2, textAlign = TextAlign.Center,
         )
-        if (hasFailed) SealButton(stringResource(R.string.reload), onClick = onRetry)
+        if (failure != null) SealButton(stringResource(R.string.reload), onClick = onRetry)
     }
 }
 
@@ -219,6 +222,22 @@ fun ArtistCard(artist: Artist) {
     }
 }
 
+/** 駐站藝術家的名片，整張都能點開介紹頁。 */
+@Composable
+fun ResidentCard(artist: ResidentArtist, onOpen: () -> Unit) {
+    val palette = LocalPalette.current
+    ArtCard(Modifier.fillMaxWidth(), onOpen) {
+        Row(Modifier.padding(20.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+            Avatar(artist.name, artist.imageUrl, 68.dp)
+            Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+                Text(artist.name, style = ArtText.brush, fontSize = 21.sp)
+                if (artist.styleNames.isNotEmpty()) Text(artist.styleNames, style = ArtText.caption, color = palette.ink2)
+                Text(artist.worksSummary, style = ArtText.link, fontSize = 14.sp, color = palette.seal)
+            }
+        }
+    }
+}
+
 @Composable
 fun ArtworkCard(artwork: Artwork) {
     val palette = LocalPalette.current
@@ -251,7 +270,7 @@ fun ArtworkCard(artwork: Artwork) {
 
 /** 直書的題簽，像線裝書封面。 */
 @Composable
-private fun BoxScope.TitleSlip(title: String) {
+fun BoxScope.TitleSlip(title: String) {
     val vertical = title.codePoints().toArray().joinToString("\n") { String(Character.toChars(it)) }
     Text(
         vertical,
@@ -264,7 +283,7 @@ private fun BoxScope.TitleSlip(title: String) {
 // 頁尾
 
 @Composable
-fun SiteFooter(onOpenPage: (SitePage) -> Unit) {
+fun SiteFooter(onOpenPage: (SitePage) -> Unit, onFeedback: () -> Unit) {
     val palette = LocalPalette.current
     val router = LocalApp.current.router
     val content = LocalApp.current.content
@@ -296,9 +315,11 @@ fun SiteFooter(onOpenPage: (SitePage) -> Unit) {
                 }
             }
             Text(stringResource(R.string.about_us), Modifier.padding(top = 24.dp), style = ArtText.link)
-            for (pair in sitePages.chunked(2)) {
+            val links = sitePages.map { it.title to { onOpenPage(it) } } + (stringResource(R.string.feedback) to onFeedback)
+            for (pair in links.chunked(2)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    for (page in pair) Box(Modifier.weight(1f)) { FooterLink(page.title) { onOpenPage(page) } }
+                    for ((title, open) in pair) Box(Modifier.weight(1f)) { FooterLink(title, open) }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
             HorizontalDivider(Modifier.padding(vertical = 20.dp), color = palette.hairline)

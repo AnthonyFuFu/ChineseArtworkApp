@@ -225,4 +225,24 @@ class MainActivityTest {
         rule.onNodeWithText(rule.activity.getString(R.string.back_to_log_in)).performScrollTo().performClick()
         waitForText(rule.activity.getString(R.string.log_in_description))
     }
+
+    /** 沒有登入時，訊息頁帶到登入；意見回報沒填內容時留在原地提示。 */
+    @Test
+    fun guidesGuestToMessagesAndFeedback() {
+        rule.runOnUiThread { state.account.logOut() }
+        rule.onNodeWithContentDescription("帳號選單", substring = true).performClick()
+        rule.onNodeWithText("訊息").performClick()
+        waitForText(rule.activity.getString(R.string.log_in_to_chat))
+        rule.onNodeWithText(rule.activity.getString(R.string.log_in_or_register)).performClick()
+        waitForText(rule.activity.getString(R.string.log_in_description))
+        rule.onNodeWithContentDescription("返回").performClick()
+        waitForText(rule.activity.getString(R.string.log_in_to_chat))
+        rule.onNodeWithContentDescription("返回").performClick()
+        waitForText("首頁")
+        rule.onNodeWithContentDescription("帳號選單", substring = true).performClick()
+        rule.onNodeWithText("意見回報").performClick()
+        waitForText(rule.activity.getString(R.string.feedback_description))
+        rule.onNodeWithText("送出").performScrollTo().performClick()
+        waitForText(rule.activity.getString(R.string.feedback_required))
+    }
 }
